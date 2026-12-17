@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- CUSTOMIZE: Update page title and meta description -->
+  <title>Studio Name — Simple, Reliable Digital Craft</title>
+  <meta name="description" content="A clean, modern website template for independent studios, consultants, and product builders." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Skip link for keyboard accessibility -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- =========================================================
+       1. STICKY NAVIGATION BAR
+       ========================================================= -->
+  <header class="site-header" id="top">
+    <div class="container nav-container">
+      <!-- CUSTOMIZE: Replace brand logo, name, and tagline -->
+      <a href="#home" class="brand" aria-label="Studio Name Home">
+        <img
+          id="brand-logo"
+          class="brand-logo"
+          alt="Company logo"
+          hidden
+        />
+        <span class="brand-copy">
+          <span class="brand-text" data-editable="brand_name">Studio Name</span>
+          <span class="brand-tagline" data-editable="brand_tagline">Your short tagline here</span>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        id="nav-toggle"
+        aria-controls="primary-navigation"
+        aria-expanded="false"
+        aria-label="Toggle navigation menu"
+      >
+        <span class="hamburger-bar" aria-hidden="true"></span>
+        <span class="hamburger-bar" aria-hidden="true"></span>
+        <span class="hamburger-bar" aria-hidden="true"></span>
+      </button>
+
+      <nav class="primary-nav" id="primary-navigation" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="#home" class="nav-link"><span data-editable="nav.link.home">Home</span></a></li>
+          <li><a href="#services" class="nav-link"><span data-editable="nav.link.services">Services</span></a></li>
+          <li><a href="#programs" class="nav-link"><span data-editable="nav.link.programs">Programs</span></a></li>
+          <li><a href="#work" class="nav-link"><span data-editable="nav.link.work">Work</span></a></li>
+          <li><a href="#about" class="nav-link"><span data-editable="nav.link.about">About</span></a></li>
+          <li><a href="#contact" class="nav-link"><span data-editable="nav.link.contact">Contact</span></a></li>
+        </ul>
+        <a href="#contact" class="btn btn-primary nav-cta"><span data-editable="nav.cta">Get in Touch</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- =========================================================
+         2. HERO SECTION
+         CUSTOMIZE: Update eyebrow, headline, value proposition, and CTAs
+         ========================================================= -->
+    <section class="hero section" id="home" aria-labelledby="hero-heading">
+      <div class="container hero-inner">
+        <p class="eyebrow" data-editable="hero.eyebrow">// SIMPLE &amp; RELIABLE</p>
+        <h1 id="hero-heading" class="hero-title" data-editable="hero.title">
+          Thoughtful digital products, built clear and fast.
+        </h1>
+        <p class="hero-subtitle" data-editable="hero.subtitle">
+          We help founders and small teams turn complex ideas into calm, dependable websites and tools—without unnecessary bloat or guesswork.
+        </p>
+        <div class="hero-actions">
+          <a href="#contact" class="btn btn-primary btn-lg"><span data-editable="hero.ctaPrimary">Start a Conversation</span></a>
+          <a href="#work" class="btn btn-outline btn-lg"><span data-editable="hero.ctaSecondary">View Work</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3. SERVICES / FEATURES SECTION
+         CUSTOMIZE: Update section heading and the 3 service cards
+         ========================================================= -->
+    <section class="section section-alt" id="services" aria-labelledby="services-heading">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow" data-editable="services.eyebrow">// WHAT WE DO</p>
+          <h2 id="services-heading" class="section-title" data-editable="services.title">Focused services for steady progress</h2>
+          <p class="section-lead" data-editable="services.lead">
+            Practical support from early concept to live launch, tailored to teams who value clarity and speed.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card service-card">
+            <h3 class="card-title" data-editable="services.card1.title">Web Design &amp; Build</h3>
+            <p class="card-desc" data-editable="services.card1.desc">
+              Fast, accessible websites engineered for effortless reading and long-term maintainability.
+            </p>
+            <ul class="feature-list">
+              <li data-editable="services.card1.bullet1">Clean semantic HTML &amp; responsive layouts</li>
+              <li data-editable="services.card1.bullet2">Sub-second static hosting performance</li>
+              <li data-editable="services.card1.bullet3">Accessible keyboard and screen-reader support</li>
+            </ul>
+          </article>
+
+          <article class="card service-card">
+            <h3 class="card-title" data-editable="services.card2.title">Product Interfaces</h3>
+            <p class="card-desc" data-editable="services.card2.desc">
+              Clear, uncluttered application UI that helps your customers get things done on the first try.
+            </p>
+            <ul class="feature-list">
+              <li data-editable="services.card2.bullet1">User-flow simplification and wireframes</li>
+              <li data-editable="services.card2.bullet2">Consistent typography and spacing systems</li>
+              <li data-editable="services.card2.bullet3">Interactive prototypes ready for engineering</li>
+            </ul>
+          </article>
+
+          <article class="card service-card">
+            <h3 class="card-title" data-editable="services.card3.title">Advisory &amp; Audits</h3>
+            <p class="card-desc" data-editable="services.card3.desc">
+              Candid reviews of your existing site or product with concrete, prioritized next steps.
+            </p>
+            <ul class="feature-list">
+              <li data-editable="services.card3.bullet1">UX friction and messaging review</li>
+              <li data-editable="services.card3.bullet2">Core Web Vitals &amp; asset cleanup</li>
+              <li data-editable="services.card3.bullet3">Actionable roadmap in plain language</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         UPCOMING PROGRAMS SECTION
+         CUSTOMIZE: Update upcoming sessions, dates, formats, and form options
+         ========================================================= -->
+    <section class="section programs-section" id="programs" aria-labelledby="programs-heading">
+      <div class="container programs-grid">
+        <!-- Left Column: Upcoming Program Cards -->
+        <div class="programs-list-col">
+          <div class="section-header programs-header">
+            <p class="eyebrow" data-editable="programs.eyebrow">// UPCOMING SESSIONS</p>
+            <h2 id="programs-heading" class="section-title" data-editable="programs.title">Upcoming Programs</h2>
+            <p class="section-lead" data-editable="programs.lead">
+              Practical workshops and live sessions for small teams and independent builders.
+            </p>
+          </div>
+
+          <div class="programs-stack">
+            <article class="card program-card">
+              <div class="program-meta">
+                <span class="badge badge-green badge-outline" data-editable="programs.card1.date">Jan 16, 2027 · 10:00 AM</span>
+                <span class="program-format" data-editable="programs.card1.format">Online (Live)</span>
+              </div>
+              <h3 class="card-title" data-editable="programs.card1.title">Intro Workshop: Building with AI Tools</h3>
+              <p class="card-desc" data-editable="programs.card1.desc">
+                Hands-on workflows for turning rough product ideas into working prototypes in a single morning.
+              </p>
+              <div class="program-actions">
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm program-select-btn"
+                  data-program="Intro Workshop: Building with AI Tools"
+                  data-program-index="1"
+                >
+                  <span data-editable="programs.card1.cta">Register / Show Interest</span>
+                </button>
+              </div>
+            </article>
+
+            <article class="card program-card">
+              <div class="program-meta">
+                <span class="badge badge-green badge-outline" data-editable="programs.card2.date">Jan 30, 2027 · 2:00 PM</span>
+                <span class="program-format" data-editable="programs.card2.format">Online (Live)</span>
+              </div>
+              <h3 class="card-title" data-editable="programs.card2.title">Design Systems for Small Teams</h3>
+              <p class="card-desc" data-editable="programs.card2.desc">
+                Learn how to set up clear tokens, accessible components, and consistent layouts without heavy tooling.
+              </p>
+              <div class="program-actions">
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm program-select-btn"
+                  data-program="Design Systems for Small Teams"
+                  data-program-index="2"
+                >
+                  <span data-editable="programs.card2.cta">Register / Show Interest</span>
+                </button>
+              </div>
+            </article>
+
+            <article class="card program-card">
+              <div class="program-meta">
+                <span class="badge badge-green badge-outline" data-editable="programs.card3.date">Feb 13, 2027 · 11:00 AM</span>
+                <span class="program-format" data-editable="programs.card3.format">In-Person · Studio Hall</span>
+              </div>
+              <h3 class="card-title" data-editable="programs.card3.title">Fast Static Sites on Cloudflare Pages</h3>
+              <p class="card-desc" data-editable="programs.card3.desc">
+                A step-by-step clinic on shipping fast HTML, CSS, and edge-hosted forms straight from GitHub.
+              </p>
+              <div class="program-actions">
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm program-select-btn"
+                  data-program="Fast Static Sites on Cloudflare Pages"
+                  data-program-index="3"
+                >
+                  <span data-editable="programs.card3.cta">Register / Show Interest</span>
+                </button>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Right Column: Register / Express Interest Form -->
+        <div class="program-form-card" id="program-register-card">
+          <h3 class="program-form-title" data-editable="programs.form.title">Register / Express Interest</h3>
+          <p class="program-form-subtitle" data-editable="programs.form.subtitle">
+            Reserve a seat or let us know what topics you would like updates on.
+          </p>
+
+          <form id="program-form" class="contact-form" novalidate>
+            <div class="form-group">
+              <label for="program-name" class="form-label">Full Name <span class="required-mark" aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="program-name"
+                name="fullName"
+                class="form-control"
+                placeholder="Your full name"
+                autocomplete="name"
+                required
+              />
+              <p class="field-error" id="error-program-name" role="alert" aria-live="polite"></p>
+            </div>
+
+            <div class="form-group">
+              <label for="program-email" class="form-label">Email Address <span class="required-mark" aria-hidden="true">*</span></label>
+              <input
+                type="email"
+                id="program-email"
+                name="email"
+                class="form-control"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+              <p class="field-error" id="error-program-email" role="alert" aria-live="polite"></p>
+            </div>
+
+            <div class="form-group">
+              <label for="program-phone" class="form-label">Phone / WhatsApp <span class="optional-label">(optional)</span></label>
+              <input
+                type="tel"
+                id="program-phone"
+                name="phone"
+                class="form-control"
+                placeholder="+1 555 012 3456"
+                autocomplete="tel"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="program-select" class="form-label">Select Program <span class="required-mark" aria-hidden="true">*</span></label>
+              <select id="program-select" name="program" class="form-control" required>
+                <option value="">Choose a program...</option>
+                <option value="Intro Workshop: Building with AI Tools">Intro Workshop: Building with AI Tools</option>
+                <option value="Design Systems for Small Teams">Design Systems for Small Teams</option>
+                <option value="Fast Static Sites on Cloudflare Pages">Fast Static Sites on Cloudflare Pages</option>
+                <option value="General / Future Programs">General / Future Programs</option>
+              </select>
+              <p class="field-error" id="error-program-select" role="alert" aria-live="polite"></p>
+            </div>
+
+            <fieldset class="form-group radio-fieldset">
+              <legend class="form-label">Attendance Preference <span class="required-mark" aria-hidden="true">*</span></legend>
+              <div class="radio-group">
+                <label class="radio-option">
+                  <input type="radio" name="preference" value="Will Attend" checked />
+                  <span>Will Attend</span>
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="preference" value="Interested — Send Updates" />
+                  <span>Interested — Send Updates</span>
+                </label>
+              </div>
+              <p class="field-error" id="error-program-preference" role="alert" aria-live="polite"></p>
+            </fieldset>
+
+            <div class="form-group">
+              <label for="program-note" class="form-label">Short Note <span class="optional-label">(optional)</span></label>
+              <textarea
+                id="program-note"
+                name="note"
+                class="form-control form-textarea form-textarea-sm"
+                rows="3"
+                placeholder="Any questions, goals, or team details you'd like to share..."
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="program-submit">
+              Send Registration
+            </button>
+
+            <div
+              id="program-form-status"
+              class="form-status"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4. FEATURED WORK / PORTFOLIO SECTION
+         CUSTOMIZE: Replace placeholder projects, tags, and links
+         ========================================================= -->
+    <section class="section" id="work" aria-labelledby="work-heading">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow" data-editable="work.eyebrow">// SELECTED WORK</p>
+          <h2 id="work-heading" class="section-title" data-editable="work.title">Recent projects</h2>
+          <p class="section-lead" data-editable="work.lead">
+            A quick look at websites, tools, and launches shipped for independent teams.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card work-card">
+            <div class="work-meta">
+              <span class="badge badge-green" data-editable="work.card1.tag">Web Platform</span>
+            </div>
+            <h3 class="card-title" data-editable="work.card1.title">Harbor Ledger</h3>
+            <p class="card-desc" data-editable="work.card1.desc">
+              Redesigned the marketing site and onboarding flow for an independent bookkeeping tool.
+            </p>
+            <div class="card-footer">
+              <a href="#contact" class="btn btn-link"><span data-editable="work.card1.cta">View Project</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+          </article>
+
+          <article class="card work-card">
+            <div class="work-meta">
+              <span class="badge badge-blue" data-editable="work.card2.tag">Design System</span>
+            </div>
+            <h3 class="card-title" data-editable="work.card2.title">Meadow Field Notes</h3>
+            <p class="card-desc" data-editable="work.card2.desc">
+              Built a lightweight editorial publishing template focused on typography and zero-JS reading.
+            </p>
+            <div class="card-footer">
+              <a href="#contact" class="btn btn-link"><span data-editable="work.card2.cta">View Project</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+          </article>
+
+          <article class="card work-card">
+            <div class="work-meta">
+              <span class="badge badge-green" data-editable="work.card3.tag">Product Launch</span>
+            </div>
+            <h3 class="card-title" data-editable="work.card3.title">Kestrel Scheduling</h3>
+            <p class="card-desc" data-editable="work.card3.desc">
+              Crafted the launch page and interactive enquiry workflow for a small consulting collective.
+            </p>
+            <div class="card-footer">
+              <a href="#contact" class="btn btn-link"><span data-editable="work.card3.cta">View Project</span> <span aria-hidden="true">&rarr;</span></a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         5. ABOUT SECTION
+         CUSTOMIZE: Update bio text and 3 highlight stats / principles
+         ========================================================= -->
+    <section class="section section-alt" id="about" aria-labelledby="about-heading">
+      <div class="container about-grid">
+        <div class="about-copy">
+          <p class="eyebrow" data-editable="about.eyebrow">// ABOUT US</p>
+          <h2 id="about-heading" class="section-title" data-editable="about.title">Calm craft, honest timelines.</h2>
+          <p data-editable="about.bio1">
+            Studio Name is an independent practice focused on straightforward digital work. Instead of heavy frameworks or endless meetings, we lean on proven fundamentals: clear writing, legible design, and reliable code that stays easy to run for years.
+          </p>
+          <p data-editable="about.bio2">
+            Whether you are launching your first product or refreshing an established site, you work directly with the person designing and building your pages.
+          </p>
+        </div>
+
+        <aside class="about-highlights" aria-label="Studio principles and highlights">
+          <div class="highlight-item">
+            <span class="highlight-value" data-editable="about.stat1.value">100%</span>
+            <div>
+              <h3 class="highlight-title" data-editable="about.stat1.title">Direct Collaboration</h3>
+              <p class="highlight-desc" data-editable="about.stat1.desc">No account layers or handoffs—just clear weekly check-ins.</p>
+            </div>
+          </div>
+
+          <div class="highlight-item">
+            <span class="highlight-value" data-editable="about.stat2.value">&lt; 1s</span>
+            <div>
+              <h3 class="highlight-title" data-editable="about.stat2.title">Static Speed</h3>
+              <p class="highlight-desc" data-editable="about.stat2.desc">Zero build bloat, clean assets, and instant global edge delivery.</p>
+            </div>
+          </div>
+
+          <div class="highlight-item">
+            <span class="highlight-value" data-editable="about.stat3.value">2–4 wks</span>
+            <div>
+              <h3 class="highlight-title" data-editable="about.stat3.title">Focused Sprints</h3>
+              <p class="highlight-desc" data-editable="about.stat3.desc">Scoped milestones so you launch on time without scope creep.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         6. CONTACT / ENQUIRIES SECTION
+         CUSTOMIZE: Update contact intro, email fallback (in script.js), and form options
+         ========================================================= -->
+    <section class="section" id="contact" aria-labelledby="contact-heading">
+      <div class="container contact-grid">
+        <!-- Left Column: Bold Royal Blue #1D4ED8 Card -->
+        <div class="contact-info-card">
+          <p class="eyebrow eyebrow-light" data-editable="contact.eyebrow">// GET IN TOUCH</p>
+          <h2 id="contact-heading" class="contact-info-title" data-editable="contact.title">Let’s talk about your project.</h2>
+          <p class="contact-info-text" data-editable="contact.intro">
+            Share a few lines about what you’re building, your timeline, and how we can help. No lengthy RFP required.
+          </p>
+          <ul class="check-list">
+            <li>
+              <span class="check-icon" aria-hidden="true">&#10003;</span>
+              <span data-editable="contact.check1">Direct reply — no middlemen</span>
+            </li>
+            <li>
+              <span class="check-icon" aria-hidden="true">&#10003;</span>
+              <span data-editable="contact.check2">Response within 12–24 hours</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Right Column: White (#FFFFFF) Contact Form -->
+        <div class="contact-form-card">
+          <h3 class="program-form-title" data-editable="contact.form.title">Send an Enquiry</h3>
+          <form id="contact-form" class="contact-form" novalidate>
+            <div class="form-group">
+              <label for="contact-name" class="form-label">Name <span class="required-mark" aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="contact-name"
+                name="name"
+                class="form-control"
+                placeholder="Your full name"
+                autocomplete="name"
+                required
+              />
+              <p class="field-error" id="error-name" role="alert" aria-live="polite"></p>
+            </div>
+
+            <div class="form-group">
+              <label for="contact-email" class="form-label">Email <span class="required-mark" aria-hidden="true">*</span></label>
+              <input
+                type="email"
+                id="contact-email"
+                name="email"
+                class="form-control"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+              <p class="field-error" id="error-email" role="alert" aria-live="polite"></p>
+            </div>
+
+            <div class="form-group">
+              <label for="contact-subject" class="form-label">Subject / Track <span class="required-mark" aria-hidden="true">*</span></label>
+              <select id="contact-subject" name="subject" class="form-control" required>
+                <option value="">Select a topic...</option>
+                <option value="Web Design & Build">Web Design &amp; Build</option>
+                <option value="Product Interfaces">Product Interfaces</option>
+                <option value="Advisory & Audits">Advisory &amp; Audits</option>
+                <option value="General Enquiry">General Enquiry</option>
+              </select>
+              <p class="field-error" id="error-subject" role="alert" aria-live="polite"></p>
+            </div>
+
+            <div class="form-group">
+              <label for="contact-message" class="form-label">Message <span class="required-mark" aria-hidden="true">*</span></label>
+              <textarea
+                id="contact-message"
+                name="message"
+                class="form-control form-textarea"
+                rows="5"
+                placeholder="Tell us a little about your project, goals, and ideal timeline..."
+                required
+              ></textarea>
+              <p class="field-error" id="error-message" role="alert" aria-live="polite"></p>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="contact-submit">
+              Send Message
+            </button>
+
+            <div
+              id="form-status"
+              class="form-status"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       7. FOOTER
+       CUSTOMIZE: Update copyright year and studio name
+       ========================================================= -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-copy">&copy; <span id="current-year">2026</span> <span data-editable="footer.copyright">Studio Name. All rights reserved.</span></p>
+      <div class="footer-nav-wrap">
+        <nav aria-label="Footer">
+          <ul class="footer-links">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#services">Services</a></li>
+            <li><a href="#programs">Programs</a></li>
+            <li><a href="#work">Work</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+        </nav>
+        <button type="button" class="footer-admin-btn" id="admin-login-trigger" aria-haspopup="dialog">
+          Admin
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       ADMIN LOGIN MODAL
+       ========================================================= -->
+  <div
+    class="admin-modal-backdrop"
+    id="admin-login-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="admin-modal-title"
+    hidden
+  >
+    <div class="admin-modal">
+      <div class="admin-modal-header">
+        <h2 id="admin-modal-title" class="admin-modal-title">Admin Login</h2>
+        <button
+          type="button"
+          class="admin-modal-close"
+          id="admin-modal-close"
+          aria-label="Close login modal"
+        >&times;</button>
+      </div>
+      <p class="admin-modal-desc">
+        Sign in to edit page text inline, manage form settings, or export/import site content JSON.
+      </p>
+      <form id="admin-login-form" class="contact-form" novalidate>
+        <div class="form-group">
+          <label for="admin-username" class="form-label">Username</label>
+          <input
+            type="text"
+            id="admin-username"
+            name="username"
+            class="form-control"
+            autocomplete="username"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="admin-password" class="form-label">Password</label>
+          <input
+            type="password"
+            id="admin-password"
+            name="password"
+            class="form-control"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <p class="field-error" id="admin-login-error" role="alert" aria-live="polite"></p>
+        <div class="admin-modal-actions">
+          <button type="submit" class="btn btn-primary btn-block">Login</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ADMIN INBOX MODAL (VIEW ENQUIRIES & PROGRAM REGISTRATIONS)
+       ========================================================= -->
+  <div
+    class="admin-modal-backdrop"
+    id="admin-inbox-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="admin-inbox-title"
+    hidden
+  >
+    <div class="admin-modal admin-modal-wide">
+      <div class="admin-modal-header">
+        <h2 id="admin-inbox-title" class="admin-modal-title">Messages Inbox</h2>
+        <button
+          type="button"
+          class="admin-modal-close"
+          id="admin-inbox-close"
+          aria-label="Close messages inbox"
+        >&times;</button>
+      </div>
+
+      <div class="admin-inbox-tabs" role="tablist" aria-label="Message categories">
+        <button
+          type="button"
+          class="admin-inbox-tab is-active"
+          id="inbox-tab-enquiries"
+          role="tab"
+          aria-selected="true"
+          data-inbox-tab="enquiries"
+        >
+          Enquiries (<span id="inbox-count-enquiries">0</span>)
+        </button>
+        <button
+          type="button"
+          class="admin-inbox-tab"
+          id="inbox-tab-registrations"
+          role="tab"
+          aria-selected="false"
+          data-inbox-tab="registrations"
+        >
+          Program Registrations (<span id="inbox-count-registrations">0</span>)
+        </button>
+        <button
+          type="button"
+          class="admin-inbox-refresh"
+          id="inbox-refresh-btn"
+          aria-label="Refresh messages"
+        >
+          Refresh
+        </button>
+      </div>
+
+      <div class="admin-inbox-body" id="admin-inbox-body">
+        <div id="inbox-panel-enquiries" class="admin-inbox-panel" role="tabpanel" aria-labelledby="inbox-tab-enquiries"></div>
+        <div id="inbox-panel-registrations" class="admin-inbox-panel" role="tabpanel" aria-labelledby="inbox-tab-registrations" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ADMIN FLOATING TOOLBAR (VISIBLE ONLY WHEN LOGGED IN)
+       ========================================================= -->
+  <aside class="admin-toolbar" id="admin-toolbar" aria-label="Admin Edit Mode Toolbar" hidden>
+    <div class="admin-toolbar-inner">
+      <span class="admin-status-pill">Admin Edit Mode Active</span>
+      <div class="admin-toolbar-actions">
+        <button type="button" class="admin-tb-btn admin-tb-btn-strong" id="admin-save-btn">Save Changes</button>
+        <button type="button" class="admin-tb-btn" id="admin-messages-btn">
+          View Messages <span class="admin-count-badge" id="admin-messages-count">0</span>
+        </button>
+        <button type="button" class="admin-tb-btn" id="admin-upload-logo-btn">Upload Logo</button>
+        <input type="file" id="admin-logo-file" accept="image/*" hidden />
+        <button type="button" class="admin-tb-btn admin-tb-btn-warn" id="admin-remove-logo-btn" hidden>Remove Logo</button>
+        <button type="button" class="admin-tb-btn" id="admin-export-btn">Export JSON</button>
+        <button type="button" class="admin-tb-btn" id="admin-import-btn">Import JSON</button>
+        <input type="file" id="admin-import-file" accept=".json,application/json" hidden />
+        <button type="button" class="admin-tb-btn admin-tb-btn-warn" id="admin-reset-btn">Reset to Default</button>
+        <button type="button" class="admin-tb-btn" id="admin-logout-btn">Logout</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="admin-toast" id="admin-toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Firebase App & Firestore Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/11.2.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore-compat.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

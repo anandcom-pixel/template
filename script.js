@@ -1,0 +1,1128 @@
+/**
+ * ==========================================================================
+ * FIREBASE & ADMIN CONFIGURATION
+ * ==========================================================================
+ * Static-site Firebase Firestore setup for Enquiries and Program Registrations.
+ *
+ * NOTE ON CLIENT-SIDE ADMIN MODE:
+ * The built-in Admin Edit Mode (default credentials below + sessionStorage /
+ * localStorage) is intended for quick demo or single-browser editing on static
+ * hosting. For multi-user authentication and live content syncing across
+ * devices, connect this template to Firebase Auth or a Cloudflare Worker + D1.
+ */
+const firebaseConfig = {
+  apiKey: "AIzaSyCVlwru1cIz3hGscG0k_MEhj9c8jxZWIe0",
+  authDomain: "templatemaker-8e63d.firebaseapp.com",
+  projectId: "templatemaker-8e63d",
+  storageBucket: "templatemaker-8e63d.firebasestorage.app",
+  messagingSenderId: "622032711979",
+  appId: "1:622032711979:web:c1848747ce361aff76d56e",
+  measurementId: "G-N73S1R5Y7R"
+};
+
+const COLLECTIONS = {
+  enquiries: "template_enquiries",
+  registrations: "template_registrations"
+};
+
+const ADMIN_CONFIG = {
+  username: "admin",
+  password: "template1234",
+  contentStorageKey: "template_site_content_v1",
+  sessionKey: "template_admin_session_v1"
+};
+
+const defaultSiteContent = {};
+let db = null;
+let currentBrandLogo = "";
+let isAdminMode = false;
+let toastTimer = null;
+
+function initFirebase() {
+  if (typeof firebase === "undefined") {
+    console.error("Firebase SDK failed to load.");
+    return null;
+  }
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  db = firebase.firestore();
+  return db;
+}
+
+function getFirestoreDb() {
+  return db || initFirebase();
+}
+
+/**
+ * Updates the total message count badge in the Admin Toolbar.
+ */
+async function refreshInboxCounts() {
+  const firestore = getFirestoreDb();
+  const badgeEl = document.getElementById("admin-messages-count");
+  const enqCountEl = document.getElementById("inbox-count-enquiries");
+  const regCountEl = document.getElementById("inbox-count-registrations");
+  if (!firestore || !badgeEl) return;
+
+  try {
+    const [enqRes, regRes] = await Promise.allSettled([
+      firestore.collection(COLLECTIONS.enquiries).get(),
+      firestore.collection(COLLECTIONS.registrations).get()
+    ]);
+
+    let total = 0;
+    if (enqRes.status === "fulfilled") {
+      if (enqCountEl) enqCountEl.textContent = String(enqRes.value.size);
+      total += enqRes.value.size;
+    } else {
+      console.error(`Failed to count ${COLLECTIONS.enquiries}:`, enqRes.reason);
+    }
+
+    if (regRes.status === "fulfilled") {
+      if (regCountEl) regCountEl.textContent = String(regRes.value.size);
+      total += regRes.value.size;
+    } else {
+      console.error(`Failed to count ${COLLECTIONS.registrations}:`, regRes.reason);
+    }
+
+    badgeEl.textContent = String(total);
+  } catch (error) {
+    console.error("Failed to refresh inbox counts:", error);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  initFirebase();
+  captureDefaultSiteContent();
+  loadSavedSiteContent();
+  syncProgramsToForm();
+  initFooterYear();
+  initMobileNavigation();
+  initActiveSectionHighlight();
+  initContactForm();
+  initProgramRegistration();
+  initAdminEditMode();
+});
+
+/**
+ * Keeps the footer copyright year current automatically.
+ */
+function initFooterYear() {
+  const yearEl = document.getElementById("current-year");
+  if (yearEl) {
+    yearEl.textContent = String(new Date().getFullYear());
+  }
+}
+
+/**
+ * Accessible mobile hamburger navigation toggle.
+ */
+function initMobileNavigation() {
+  const toggleBtn = document.getElementById("nav-toggle");
+  const navMenu = document.getElementById("primary-navigation");
+  if (!toggleBtn || !navMenu) return;
+
+  const setMenuOpen = (isOpen) => {
+    toggleBtn.setAttribute("aria-expanded", String(isOpen));
+    navMenu.classList.toggle("is-open", isOpen);
+  };
+
+  toggleBtn.addEventListener("click", () => {
+    const currentlyOpen = toggleBtn.getAttribute("aria-expanded") === "true";
+    setMenuOpen(!currentlyOpen);
+  });
+
+  // Close mobile menu when a nav link or CTA is clicked
+  navMenu.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => setMenuOpen(false));
+  });
+
+  // Close on Escape key
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && navMenu.classList.contains("is-open")) {
+      setMenuOpen(false);
+      toggleBtn.focus();
+    }
+  });
+
+  // Close when clicking outside the header
+  document.addEventListener("click", (event) => {
+    if (
+      navMenu.classList.contains("is-open") &&
+      !navMenu.contains(event.target) &&
+      !toggleBtn.contains(event.target)
+    ) {
+      setMenuOpen(false);
+    }
+  });
+}
+
+/**
+ * Highlights the active navigation link based on scroll position.
+ */
+function initActiveSectionHighlight() {
+  const navLinks = Array.from(document.querySelectorAll(".nav-link"));
+  const sections = navLinks
+    .map((link) => {
+      const id = link.getAttribute("href");
+      return id && id.startsWith("#") ? document.querySelector(id) : null;
+    })
+    .filter(Boolean);
+
+  if (!("IntersectionObserver" in window) || sections.length === 0) return;
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const activeId = `#${entry.target.id}`;
+        navLinks.forEach((link) => {
+          link.classList.toggle("is-active", link.getAttribute("href") === activeId);
+        });
+      });
+    },
+    { rootMargin: "-40% 0px -50% 0px" }
+  );
+
+  sections.forEach((section) => observer.observe(section));
+}
+
+/**
+ * Shared helpers for inline form feedback, validation, and submission.
+ */
+function showFormStatus(statusBox, type, message) {
+  statusBox.textContent = message;
+  statusBox.className = `form-status ${type === "success" ? "is-success" : "is-error"}`;
+  statusBox.hidden = false;
+}
+
+function clearFormStatus(statusBox) {
+  statusBox.hidden = true;
+  statusBox.textContent = "";
+  statusBox.className = "form-status";
+}
+
+function validateFormField(field) {
+  const errorMsg = field.validate(field.el.value);
+  field.errorEl.textContent = errorMsg;
+  field.el.setAttribute("aria-invalid", errorMsg ? "true" : "false");
+  return !errorMsg;
+}
+
+function bindInteractiveValidation(fields) {
+  fields.forEach((field) => {
+    const eventName = field.el.tagName === "SELECT" ? "change" : "input";
+    field.el.addEventListener(eventName, () => {
+      if (field.el.getAttribute("aria-invalid") === "true") {
+        validateFormField(field);
+      }
+    });
+  });
+}
+
+/**
+ * Saves a validated form submission directly to a Firestore collection.
+ */
+async function saveToFirestoreCollection({
+  collectionName,
+  payload,
+  form,
+  fields,
+  submitBtn,
+  statusBox,
+  successMessage,
+  errorMessage
+}) {
+  const originalBtnText = submitBtn.textContent;
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Sending...";
+
+  try {
+    const firestore = getFirestoreDb();
+    if (!firestore) {
+      throw new Error("Firestore is unavailable.");
+    }
+
+    await firestore.collection(collectionName).add({
+      ...payload,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      status: "new"
+    });
+
+    showFormStatus(statusBox, "success", successMessage);
+    form.reset();
+    fields.forEach((field) => field.el.setAttribute("aria-invalid", "false"));
+
+    if (isAdminMode) {
+      refreshInboxCounts();
+    }
+  } catch (error) {
+    console.error(`Error saving to ${collectionName}:`, error);
+    showFormStatus(statusBox, "error", errorMessage);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = originalBtnText;
+  }
+}
+
+/**
+ * Validates and submits the General Enquiries form to Firestore.
+ */
+function initContactForm() {
+  const form = document.getElementById("contact-form");
+  if (!form) return;
+
+  const nameInput = document.getElementById("contact-name");
+  const emailInput = document.getElementById("contact-email");
+  const subjectSelect = document.getElementById("contact-subject");
+  const messageInput = document.getElementById("contact-message");
+  const submitBtn = document.getElementById("contact-submit");
+  const statusBox = document.getElementById("form-status");
+
+  const fields = [
+    {
+      el: nameInput,
+      errorEl: document.getElementById("error-name"),
+      validate: (val) => (val.trim().length >= 2 ? "" : "Please enter your name.")
+    },
+    {
+      el: emailInput,
+      errorEl: document.getElementById("error-email"),
+      validate: (val) =>
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim())
+          ? ""
+          : "Please enter a valid email address."
+    },
+    {
+      el: subjectSelect,
+      errorEl: document.getElementById("error-subject"),
+      validate: (val) => (val.trim() ? "" : "Please choose a subject or track.")
+    },
+    {
+      el: messageInput,
+      errorEl: document.getElementById("error-message"),
+      validate: (val) =>
+        val.trim().length >= 10
+          ? ""
+          : "Please include a short message (at least 10 characters)."
+    }
+  ];
+
+  bindInteractiveValidation(fields);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearFormStatus(statusBox);
+
+    const results = fields.map(validateFormField);
+    const firstInvalidIndex = results.indexOf(false);
+    if (firstInvalidIndex !== -1) {
+      fields[firstInvalidIndex].el.focus();
+      return;
+    }
+
+    const payload = {
+      name: nameInput.value.trim(),
+      email: emailInput.value.trim(),
+      subject: subjectSelect.value.trim(),
+      message: messageInput.value.trim()
+    };
+
+    await saveToFirestoreCollection({
+      collectionName: COLLECTIONS.enquiries,
+      form,
+      fields,
+      submitBtn,
+      statusBox,
+      payload,
+      successMessage: "Message sent! I will reply soon.",
+      errorMessage: "Sorry, we couldn’t send your message right now. Please try again."
+    });
+  });
+}
+
+/**
+ * Wires program card "Register / Show Interest" buttons and handles
+ * the Upcoming Programs registration form submission.
+ */
+function initProgramRegistration() {
+  const form = document.getElementById("program-form");
+  if (!form) return;
+
+  const nameInput = document.getElementById("program-name");
+  const emailInput = document.getElementById("program-email");
+  const phoneInput = document.getElementById("program-phone");
+  const programSelect = document.getElementById("program-select");
+  const noteInput = document.getElementById("program-note");
+  const submitBtn = document.getElementById("program-submit");
+  const statusBox = document.getElementById("program-form-status");
+  const preferenceError = document.getElementById("error-program-preference");
+
+  const fields = [
+    {
+      el: nameInput,
+      errorEl: document.getElementById("error-program-name"),
+      validate: (val) => (val.trim().length >= 2 ? "" : "Please enter your full name.")
+    },
+    {
+      el: emailInput,
+      errorEl: document.getElementById("error-program-email"),
+      validate: (val) =>
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim())
+          ? ""
+          : "Please enter a valid email address."
+    },
+    {
+      el: programSelect,
+      errorEl: document.getElementById("error-program-select"),
+      validate: (val) => (val.trim() ? "" : "Please select a program.")
+    }
+  ];
+
+  bindInteractiveValidation(fields);
+
+  // Wire each program card button to pre-select that program and focus Name
+  document.querySelectorAll(".program-select-btn").forEach((button) => {
+    button.addEventListener("click", (event) => {
+      if (isAdminMode) {
+        event.preventDefault();
+        return;
+      }
+      const selectedProgram = button.getAttribute("data-program");
+      if (selectedProgram) {
+        programSelect.value = selectedProgram;
+        validateFormField(fields[2]);
+      }
+      clearFormStatus(statusBox);
+      nameInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      nameInput.focus({ preventScroll: true });
+    });
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearFormStatus(statusBox);
+    if (preferenceError) preferenceError.textContent = "";
+
+    const results = fields.map(validateFormField);
+    const firstInvalidIndex = results.indexOf(false);
+    if (firstInvalidIndex !== -1) {
+      fields[firstInvalidIndex].el.focus();
+      return;
+    }
+
+    const selectedPref = form.querySelector('input[name="preference"]:checked');
+    if (!selectedPref) {
+      if (preferenceError) {
+        preferenceError.textContent = "Please choose an attendance preference.";
+      }
+      const firstRadio = form.querySelector('input[name="preference"]');
+      if (firstRadio) firstRadio.focus();
+      return;
+    }
+
+    const payload = {
+      name: nameInput.value.trim(),
+      email: emailInput.value.trim(),
+      phone: phoneInput ? phoneInput.value.trim() : "",
+      program: programSelect.value.trim(),
+      preference: selectedPref.value,
+      notes: noteInput ? noteInput.value.trim() : ""
+    };
+
+    await saveToFirestoreCollection({
+      collectionName: COLLECTIONS.registrations,
+      form,
+      fields,
+      submitBtn,
+      statusBox,
+      payload,
+      successMessage: "Registration received!",
+      errorMessage: "Sorry, we couldn’t submit your registration right now. Please try again."
+    });
+  });
+}
+
+/**
+ * ==========================================================================
+ * ADMIN EDIT MODE (CONTENT PERSISTENCE, LOGIN, TOOLBAR, JSON IMPORT/EXPORT)
+ * ==========================================================================
+ */
+function captureDefaultSiteContent() {
+  document.querySelectorAll("[data-editable]").forEach((el) => {
+    const key = el.getAttribute("data-editable");
+    if (key) {
+      defaultSiteContent[key] = el.textContent.trim();
+    }
+  });
+}
+
+function collectEditableContent() {
+  const data = {};
+  document.querySelectorAll("[data-editable]").forEach((el) => {
+    const key = el.getAttribute("data-editable");
+    if (key) {
+      data[key] = el.textContent.trim();
+    }
+  });
+  data.brand_logo = currentBrandLogo;
+  return data;
+}
+
+/**
+ * Displays or hides the custom navbar logo and its Remove Logo toolbar button.
+ */
+function applyBrandLogo(dataUrl) {
+  const logoImg = document.getElementById("brand-logo");
+  const removeBtn = document.getElementById("admin-remove-logo-btn");
+  const validDataUrl =
+    typeof dataUrl === "string" && dataUrl.startsWith("data:image/") ? dataUrl : "";
+
+  currentBrandLogo = validDataUrl;
+
+  if (logoImg) {
+    if (validDataUrl) {
+      logoImg.src = validDataUrl;
+      logoImg.hidden = false;
+    } else {
+      logoImg.removeAttribute("src");
+      logoImg.hidden = true;
+    }
+  }
+
+  if (removeBtn) {
+    removeBtn.hidden = !validDataUrl;
+  }
+}
+
+function applySiteContent(contentMap) {
+  if (!contentMap || typeof contentMap !== "object") return;
+  document.querySelectorAll("[data-editable]").forEach((el) => {
+    const key = el.getAttribute("data-editable");
+    if (key && typeof contentMap[key] === "string") {
+      el.textContent = contentMap[key];
+    }
+  });
+  if (Object.prototype.hasOwnProperty.call(contentMap, "brand_logo")) {
+    applyBrandLogo(contentMap.brand_logo);
+  }
+  syncProgramsToForm();
+}
+
+function loadSavedSiteContent() {
+  try {
+    const raw = localStorage.getItem(ADMIN_CONFIG.contentStorageKey);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    applySiteContent(parsed);
+  } catch (error) {
+    // Ignore malformed localStorage data and keep template defaults
+  }
+}
+
+/**
+ * Keeps the #program-select dropdown options and card button data attributes
+ * synchronized with the current program card titles.
+ */
+function syncProgramsToForm() {
+  const selectEl = document.getElementById("program-select");
+  if (!selectEl) return;
+
+  for (let i = 1; i <= 3; i += 1) {
+    const titleEl = document.querySelector(`[data-editable="programs.card${i}.title"]`);
+    const buttonEl = document.querySelector(`.program-select-btn[data-program-index="${i}"]`);
+    if (!titleEl) continue;
+
+    const titleText = titleEl.textContent.trim();
+    if (!titleText) continue;
+
+    const optionEl = selectEl.options[i];
+    if (optionEl) {
+      optionEl.value = titleText;
+      optionEl.textContent = titleText;
+    }
+
+    if (buttonEl) {
+      buttonEl.setAttribute("data-program", titleText);
+    }
+  }
+}
+
+function showAdminToast(message) {
+  const toastEl = document.getElementById("admin-toast");
+  if (!toastEl) return;
+
+  toastEl.textContent = message;
+  toastEl.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.hidden = true;
+  }, 3200);
+}
+
+function initAdminEditMode() {
+  const triggerBtn = document.getElementById("admin-login-trigger");
+  const loginModal = document.getElementById("admin-login-modal");
+  const loginCloseBtn = document.getElementById("admin-modal-close");
+  const loginForm = document.getElementById("admin-login-form");
+  const usernameInput = document.getElementById("admin-username");
+  const passwordInput = document.getElementById("admin-password");
+  const loginError = document.getElementById("admin-login-error");
+
+  const toolbar = document.getElementById("admin-toolbar");
+  const saveBtn = document.getElementById("admin-save-btn");
+  const messagesBtn = document.getElementById("admin-messages-btn");
+  const messagesCountBadge = document.getElementById("admin-messages-count");
+  const uploadLogoBtn = document.getElementById("admin-upload-logo-btn");
+  const logoFileInput = document.getElementById("admin-logo-file");
+  const removeLogoBtn = document.getElementById("admin-remove-logo-btn");
+  const exportBtn = document.getElementById("admin-export-btn");
+  const importBtn = document.getElementById("admin-import-btn");
+  const importFileInput = document.getElementById("admin-import-file");
+  const resetBtn = document.getElementById("admin-reset-btn");
+  const logoutBtn = document.getElementById("admin-logout-btn");
+
+  const inboxModal = document.getElementById("admin-inbox-modal");
+  const inboxCloseBtn = document.getElementById("admin-inbox-close");
+  const inboxRefreshBtn = document.getElementById("inbox-refresh-btn");
+  const inboxTabEnquiries = document.getElementById("inbox-tab-enquiries");
+  const inboxTabRegistrations = document.getElementById("inbox-tab-registrations");
+  const inboxCountEnquiries = document.getElementById("inbox-count-enquiries");
+  const inboxCountRegistrations = document.getElementById("inbox-count-registrations");
+  const inboxPanelEnquiries = document.getElementById("inbox-panel-enquiries");
+  const inboxPanelRegistrations = document.getElementById("inbox-panel-registrations");
+
+  if (!triggerBtn || !loginModal || !toolbar) return;
+
+  const setAdminActive = (active) => {
+    isAdminMode = active;
+    document.body.classList.toggle("is-admin-mode", active);
+    toolbar.hidden = !active;
+    triggerBtn.textContent = active ? "Admin (Active)" : "Admin";
+
+    document.querySelectorAll("[data-editable]").forEach((el) => {
+      if (active) {
+        el.setAttribute("contenteditable", "true");
+        el.setAttribute("spellcheck", "true");
+      } else {
+        el.removeAttribute("contenteditable");
+        el.removeAttribute("spellcheck");
+      }
+    });
+
+    if (active) {
+      refreshInboxCounts();
+    } else if (messagesCountBadge) {
+      messagesCountBadge.textContent = "0";
+    }
+  };
+
+  const openModal = (modalEl, focusTarget) => {
+    modalEl.hidden = false;
+    if (focusTarget) focusTarget.focus();
+  };
+
+  const closeModal = (modalEl) => {
+    modalEl.hidden = true;
+  };
+
+  // Prevent navigation / button clicks from triggering when editing inline text
+  document.addEventListener("click", (event) => {
+    if (!isAdminMode) return;
+    const editableEl = event.target.closest("[data-editable]");
+    if (editableEl && editableEl.closest("a, button")) {
+      event.preventDefault();
+    }
+  });
+
+  // Live-sync program card titles to the dropdown and prevent accidental newlines in single-line fields
+  document.addEventListener("input", (event) => {
+    if (!isAdminMode) return;
+    const editableEl = event.target.closest("[data-editable]");
+    if (!editableEl) return;
+
+    const key = editableEl.getAttribute("data-editable") || "";
+    if (/^programs\.card[1-3]\.title$/.test(key)) {
+      syncProgramsToForm();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      if (!loginModal.hidden) closeModal(loginModal);
+      if (inboxModal && !inboxModal.hidden) closeModal(inboxModal);
+      return;
+    }
+
+    if (!isAdminMode || event.key !== "Enter") return;
+    const editableEl = event.target.closest("[data-editable]");
+    if (!editableEl) return;
+
+    // Allow Enter only in multi-line descriptions/bio paragraphs; keep titles, links, badges single-line
+    const key = editableEl.getAttribute("data-editable") || "";
+    const allowMultiline =
+      key.endsWith(".desc") ||
+      key.endsWith(".subtitle") ||
+      key.endsWith(".lead") ||
+      key.endsWith(".intro") ||
+      key.startsWith("about.bio");
+
+    if (!allowMultiline) {
+      event.preventDefault();
+      editableEl.blur();
+    }
+  });
+
+  // Trigger button in footer
+  triggerBtn.addEventListener("click", () => {
+    if (isAdminMode) {
+      showAdminToast("Admin Edit Mode is already active below.");
+      return;
+    }
+    loginError.textContent = "";
+    loginForm.reset();
+    openModal(loginModal, usernameInput);
+  });
+
+  loginCloseBtn.addEventListener("click", () => closeModal(loginModal));
+  loginModal.addEventListener("click", (event) => {
+    if (event.target === loginModal) closeModal(loginModal);
+  });
+
+  // Handle login submit
+  loginForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    loginError.textContent = "";
+
+    const enteredUser = usernameInput.value.trim();
+    const enteredPass = passwordInput.value;
+
+    if (enteredUser === ADMIN_CONFIG.username && enteredPass === ADMIN_CONFIG.password) {
+      sessionStorage.setItem(ADMIN_CONFIG.sessionKey, "authenticated");
+      closeModal(loginModal);
+      setAdminActive(true);
+      showAdminToast("Admin Edit Mode enabled. Click any text to edit.");
+    } else {
+      loginError.textContent = "Invalid username or password.";
+      passwordInput.value = "";
+      passwordInput.focus();
+    }
+  });
+
+  // Save Changes -> localStorage
+  saveBtn.addEventListener("click", () => {
+    syncProgramsToForm();
+    const content = collectEditableContent();
+    try {
+      localStorage.setItem(ADMIN_CONFIG.contentStorageKey, JSON.stringify(content));
+      showAdminToast("Changes saved to this browser.");
+    } catch (error) {
+      showAdminToast("Could not save changes to browser storage.");
+    }
+  });
+
+  // Upload & Remove Logo (NOTE: Large image files can hit localStorage size
+  // limits (~5MB total), so compact PNG/JPG/SVG logos work best.)
+  if (uploadLogoBtn && logoFileInput) {
+    uploadLogoBtn.addEventListener("click", () => {
+      logoFileInput.click();
+    });
+
+    logoFileInput.addEventListener("change", () => {
+      const file = logoFileInput.files && logoFileInput.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith("image/")) {
+        showAdminToast("Please select an image file (PNG, JPG, SVG, or WebP).");
+        logoFileInput.value = "";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const previousLogo = currentBrandLogo;
+        const dataUrl = String(reader.result || "");
+        applyBrandLogo(dataUrl);
+
+        try {
+          localStorage.setItem(
+            ADMIN_CONFIG.contentStorageKey,
+            JSON.stringify(collectEditableContent())
+          );
+          showAdminToast("Logo uploaded and saved.");
+        } catch (error) {
+          applyBrandLogo(previousLogo);
+          showAdminToast(
+            "Logo is too large for browser storage. Please use a smaller PNG/JPG/SVG."
+          );
+        } finally {
+          logoFileInput.value = "";
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (removeLogoBtn) {
+    removeLogoBtn.addEventListener("click", () => {
+      applyBrandLogo("");
+      try {
+        localStorage.setItem(
+          ADMIN_CONFIG.contentStorageKey,
+          JSON.stringify(collectEditableContent())
+        );
+      } catch (error) {
+        // Ignore storage errors if quota was not used
+      }
+      showAdminToast("Custom logo removed.");
+    });
+  }
+
+  // Inbox modal: tabs, loading, sorting, rendering, and deleting Firestore messages
+  function getTimestampMillis(value) {
+    if (!value) return 0;
+    if (typeof value.toMillis === "function") return value.toMillis();
+    if (typeof value.toDate === "function") return value.toDate().getTime();
+    if (value instanceof Date) return value.getTime();
+    if (typeof value === "number") return value;
+    if (typeof value === "string") {
+      const parsed = Date.parse(value);
+      return Number.isNaN(parsed) ? 0 : parsed;
+    }
+    return 0;
+  }
+
+  function formatFirestoreDate(timestamp) {
+    const millis = getTimestampMillis(timestamp);
+    if (millis > 0) {
+      return new Date(millis).toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short"
+      });
+    }
+    return "Date unavailable";
+  }
+
+  function renderInboxState(container, text, isError = false) {
+    container.textContent = "";
+    const msgEl = document.createElement("p");
+    msgEl.className = isError ? "inbox-error" : "inbox-empty";
+    if (isError) msgEl.setAttribute("role", "alert");
+    msgEl.textContent = text;
+    container.appendChild(msgEl);
+  }
+
+  function createInboxCard({ docId, collectionName, title, email, dateText, pills, bodyText, onDeleted }) {
+    const card = document.createElement("article");
+    card.className = "inbox-card";
+
+    const header = document.createElement("div");
+    header.className = "inbox-card-header";
+
+    const titleWrap = document.createElement("div");
+    const titleEl = document.createElement("h3");
+    titleEl.className = "inbox-card-title";
+    titleEl.textContent = title || "Anonymous";
+
+    const emailEl = document.createElement("div");
+    emailEl.className = "inbox-card-email";
+    emailEl.textContent = email || "No email";
+
+    titleWrap.appendChild(titleEl);
+    titleWrap.appendChild(emailEl);
+
+    const actionsWrap = document.createElement("div");
+    actionsWrap.className = "inbox-card-actions";
+
+    const dateEl = document.createElement("span");
+    dateEl.className = "inbox-card-date";
+    dateEl.textContent = dateText;
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "inbox-delete-btn";
+    deleteBtn.textContent = "Delete";
+    deleteBtn.addEventListener("click", async () => {
+      if (!window.confirm("Delete this message permanently?")) return;
+      deleteBtn.disabled = true;
+      deleteBtn.textContent = "Deleting...";
+      try {
+        const firestore = getFirestoreDb();
+        await firestore.collection(collectionName).doc(docId).delete();
+        showAdminToast("Message deleted.");
+        onDeleted();
+      } catch (error) {
+        console.error("Failed to delete message:", error);
+        showAdminToast("Could not delete message.");
+        deleteBtn.disabled = false;
+        deleteBtn.textContent = "Delete";
+      }
+    });
+
+    actionsWrap.appendChild(dateEl);
+    actionsWrap.appendChild(deleteBtn);
+
+    header.appendChild(titleWrap);
+    header.appendChild(actionsWrap);
+    card.appendChild(header);
+
+    const cleanPills = pills.filter(Boolean);
+    if (cleanPills.length > 0) {
+      const meta = document.createElement("div");
+      meta.className = "inbox-card-meta";
+      cleanPills.forEach((pillText) => {
+        const pill = document.createElement("span");
+        pill.className = "inbox-meta-pill";
+        pill.textContent = pillText;
+        meta.appendChild(pill);
+      });
+      card.appendChild(meta);
+    }
+
+    const msgEl = document.createElement("p");
+    msgEl.className = "inbox-card-message";
+    msgEl.textContent = bodyText || "No additional notes.";
+    card.appendChild(msgEl);
+
+    return card;
+  }
+
+  async function fetchSortedDocs(firestore, collectionName) {
+    const snap = await firestore.collection(collectionName).get();
+    return snap.docs.slice().sort((a, b) => {
+      const aTime = getTimestampMillis((a.data() || {}).createdAt);
+      const bTime = getTimestampMillis((b.data() || {}).createdAt);
+      return bTime - aTime;
+    });
+  }
+
+  async function loadInboxMessages() {
+    const firestore = getFirestoreDb();
+    if (!firestore || !inboxPanelEnquiries || !inboxPanelRegistrations) return;
+
+    if (inboxRefreshBtn) {
+      inboxRefreshBtn.disabled = true;
+      inboxRefreshBtn.textContent = "Refreshing...";
+    }
+
+    renderInboxState(inboxPanelEnquiries, "Loading enquiries...");
+    renderInboxState(inboxPanelRegistrations, "Loading registrations...");
+
+    let enquiriesCount = 0;
+    let regsCount = 0;
+
+    try {
+      const [enqRes, regRes] = await Promise.allSettled([
+        fetchSortedDocs(firestore, COLLECTIONS.enquiries),
+        fetchSortedDocs(firestore, COLLECTIONS.registrations)
+      ]);
+
+      if (enqRes.status === "fulfilled") {
+        const docs = enqRes.value;
+        enquiriesCount = docs.length;
+        if (inboxCountEnquiries) inboxCountEnquiries.textContent = String(enquiriesCount);
+
+        if (docs.length === 0) {
+          renderInboxState(inboxPanelEnquiries, "No enquiries received yet.");
+        } else {
+          inboxPanelEnquiries.textContent = "";
+          docs.forEach((doc) => {
+            const data = doc.data() || {};
+            inboxPanelEnquiries.appendChild(
+              createInboxCard({
+                docId: doc.id,
+                collectionName: COLLECTIONS.enquiries,
+                title: data.name,
+                email: data.email,
+                dateText: formatFirestoreDate(data.createdAt),
+                pills: [data.subject ? `Subject: ${data.subject}` : ""],
+                bodyText: data.message,
+                onDeleted: loadInboxMessages
+              })
+            );
+          });
+        }
+      } else {
+        console.error(`Failed to load ${COLLECTIONS.enquiries}:`, enqRes.reason);
+        const reason =
+          (enqRes.reason && enqRes.reason.message) ||
+          "Check Firestore rules and network connection.";
+        renderInboxState(
+          inboxPanelEnquiries,
+          `Error loading enquiries from "${COLLECTIONS.enquiries}": ${reason}`,
+          true
+        );
+      }
+
+      if (regRes.status === "fulfilled") {
+        const docs = regRes.value;
+        regsCount = docs.length;
+        if (inboxCountRegistrations) inboxCountRegistrations.textContent = String(regsCount);
+
+        if (docs.length === 0) {
+          renderInboxState(inboxPanelRegistrations, "No program registrations yet.");
+        } else {
+          inboxPanelRegistrations.textContent = "";
+          docs.forEach((doc) => {
+            const data = doc.data() || {};
+            inboxPanelRegistrations.appendChild(
+              createInboxCard({
+                docId: doc.id,
+                collectionName: COLLECTIONS.registrations,
+                title: data.name,
+                email: data.email,
+                dateText: formatFirestoreDate(data.createdAt),
+                pills: [
+                  data.program ? `Program: ${data.program}` : "",
+                  data.preference ? `Preference: ${data.preference}` : "",
+                  data.phone ? `Phone: ${data.phone}` : ""
+                ],
+                bodyText: data.notes,
+                onDeleted: loadInboxMessages
+              })
+            );
+          });
+        }
+      } else {
+        console.error(`Failed to load ${COLLECTIONS.registrations}:`, regRes.reason);
+        const reason =
+          (regRes.reason && regRes.reason.message) ||
+          "Check Firestore rules and network connection.";
+        renderInboxState(
+          inboxPanelRegistrations,
+          `Error loading registrations from "${COLLECTIONS.registrations}": ${reason}`,
+          true
+        );
+      }
+
+      if (messagesCountBadge) {
+        messagesCountBadge.textContent = String(enquiriesCount + regsCount);
+      }
+    } finally {
+      if (inboxRefreshBtn) {
+        inboxRefreshBtn.disabled = false;
+        inboxRefreshBtn.textContent = "Refresh";
+      }
+    }
+  }
+
+  function setInboxTab(tabName) {
+    const showEnquiries = tabName === "enquiries";
+    if (inboxTabEnquiries) {
+      inboxTabEnquiries.classList.toggle("is-active", showEnquiries);
+      inboxTabEnquiries.setAttribute("aria-selected", String(showEnquiries));
+    }
+    if (inboxTabRegistrations) {
+      inboxTabRegistrations.classList.toggle("is-active", !showEnquiries);
+      inboxTabRegistrations.setAttribute("aria-selected", String(!showEnquiries));
+    }
+    if (inboxPanelEnquiries) inboxPanelEnquiries.hidden = !showEnquiries;
+    if (inboxPanelRegistrations) inboxPanelRegistrations.hidden = showEnquiries;
+  }
+
+  if (messagesBtn && inboxModal) {
+    messagesBtn.addEventListener("click", () => {
+      openModal(inboxModal, inboxCloseBtn);
+      loadInboxMessages();
+    });
+
+    inboxCloseBtn.addEventListener("click", () => closeModal(inboxModal));
+    inboxModal.addEventListener("click", (event) => {
+      if (event.target === inboxModal) closeModal(inboxModal);
+    });
+
+    if (inboxTabEnquiries) {
+      inboxTabEnquiries.addEventListener("click", () => setInboxTab("enquiries"));
+    }
+    if (inboxTabRegistrations) {
+      inboxTabRegistrations.addEventListener("click", () => setInboxTab("registrations"));
+    }
+    if (inboxRefreshBtn) {
+      inboxRefreshBtn.addEventListener("click", () => loadInboxMessages());
+    }
+  }
+
+  // Export JSON -> site-content.json
+  exportBtn.addEventListener("click", () => {
+    syncProgramsToForm();
+    const exportPayload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      content: collectEditableContent()
+    };
+
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
+      type: "application/json"
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "site-content.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showAdminToast("Downloaded site-content.json.");
+  });
+
+  // Import JSON
+  importBtn.addEventListener("click", () => {
+    importFileInput.click();
+  });
+
+  importFileInput.addEventListener("change", () => {
+    const file = importFileInput.files && importFileInput.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const contentObj =
+          parsed && typeof parsed.content === "object" ? parsed.content : parsed;
+
+        if (!Object.prototype.hasOwnProperty.call(contentObj, "brand_logo")) {
+          applyBrandLogo("");
+        }
+        applySiteContent(contentObj);
+        localStorage.setItem(
+          ADMIN_CONFIG.contentStorageKey,
+          JSON.stringify(collectEditableContent())
+        );
+
+        showAdminToast("Imported JSON and updated page content.");
+      } catch (error) {
+        showAdminToast("Invalid JSON file. Please export a valid site-content.json.");
+      } finally {
+        importFileInput.value = "";
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // Reset to Default
+  resetBtn.addEventListener("click", () => {
+    const confirmed = window.confirm(
+      "Reset all edited text and logo back to the default template?"
+    );
+    if (!confirmed) return;
+
+    localStorage.removeItem(ADMIN_CONFIG.contentStorageKey);
+    applyBrandLogo("");
+    applySiteContent(defaultSiteContent);
+    showAdminToast("Reset to default template content.");
+  });
+
+  // Logout
+  logoutBtn.addEventListener("click", () => {
+    sessionStorage.removeItem(ADMIN_CONFIG.sessionKey);
+    if (inboxModal && !inboxModal.hidden) closeModal(inboxModal);
+    setAdminActive(false);
+    showAdminToast("Logged out of Admin Edit Mode.");
+  });
+
+  // Restore session if already logged in during this browser session
+  if (sessionStorage.getItem(ADMIN_CONFIG.sessionKey) === "authenticated") {
+    setAdminActive(true);
+  }
+}
