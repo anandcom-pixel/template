@@ -1,23 +1,41 @@
 /* ==========================================================================
    CUSTOMIZE: THEME COLORS, TYPOGRAPHY & LAYOUT TOKENS
-   Swap any value below to restyle the entire site at once.
+   5 selectable themes via data-theme="..." on <html> (default: blue)
    ========================================================================== */
-:root {
-  /* Core Palette (Bright, rich, blue-forward — NO dark backgrounds) */
-  --bg-primary: #DCEBFF;          /* Clear, soft blue main page background */
-  --bg-secondary: #BFDBFE;        /* Stronger sky-blue alternate section background */
-  --bg-surface: #FFFFFF;          /* Pure white card & form background */
-  --accent-primary: #1D4ED8;      /* Bold royal blue primary brand color */
-  --accent-primary-hover: #1E40AF;
-  --accent-secondary: #0284C7;    /* Rich ocean blue secondary accent */
-  --accent-secondary-bg: #E0F2FE; /* Soft ocean-blue tint for badges */
-  --accent-highlight: #0369A1;    /* Deep crisp blue highlight accent */
-  --accent-highlight-bg: #DBEAFE; /* Soft sky tint for highlight pills */
-  --text-primary: #0F172A;        /* Sharp navy-slate primary text */
-  --text-muted: #334155;          /* Secondary muted slate text */
-  --text-on-accent: #FFFFFF;      /* Pure white text on #1D4ED8 surfaces */
-  --border-subtle: #60A5FA;       /* Medium blue card & section border */
-  --border-strong: #3B82F6;       /* Stronger blue border for form inputs */
+:root,
+[data-theme="blue"] {
+  /* Core Theme Tokens */
+  --bg-main: #DCEBFF;             /* Main page background */
+  --bg-accent-soft: #BFDBFE;      /* Alternate section / soft accent background */
+  --bg-card: #FFFFFF;             /* Card & form surface */
+  --primary: #1D4ED8;             /* Primary brand color */
+  --primary-hover: #1E40AF;       /* Primary hover state */
+  --text-main: #0F172A;           /* Primary heading & body text */
+  --text-muted: #334155;          /* Secondary muted text */
+  --border-color: #60A5FA;        /* Subtle card & divider border */
+  --toolbar-bg: #1D4ED8;          /* Admin/Demo toolbar background */
+
+  /* Supporting Accent & Surface Tokens */
+  --accent-secondary: #0284C7;
+  --accent-secondary-bg: #E0F2FE;
+  --accent-highlight: #0369A1;
+  --accent-highlight-bg: #DBEAFE;
+  --text-on-primary: #FFFFFF;
+  --border-input: #3B82F6;
+  --header-bg: rgba(220, 235, 255, 0.95);
+  --modal-backdrop: rgba(220, 235, 255, 0.78);
+  --focus-ring: rgba(29, 78, 216, 0.2);
+
+  /* Semantic aliases */
+  --bg-primary: var(--bg-main);
+  --bg-secondary: var(--bg-accent-soft);
+  --bg-surface: var(--bg-card);
+  --accent-primary: var(--primary);
+  --accent-primary-hover: var(--primary-hover);
+  --text-primary: var(--text-main);
+  --text-on-accent: var(--text-on-primary);
+  --border-subtle: var(--border-color);
+  --border-strong: var(--border-input);
 
   /* Feedback Colors */
   --status-success-bg: #E0F2FE;
@@ -38,6 +56,106 @@
   /* Layout */
   --container-max: 1120px;
   --header-height: 72px;
+}
+
+/* Theme 2: Cream & Black */
+[data-theme="cream-black"] {
+  --bg-main: #FDFBD4;
+  --bg-accent-soft: #FFFBEB;
+  --bg-card: #FFFFFF;
+  --primary: #111827;
+  --primary-hover: #1F2937;
+  --text-main: #111827;
+  --text-muted: #374151;
+  --border-color: #9CA3AF;
+  --toolbar-bg: #111827;
+
+  --accent-secondary: #374151;
+  --accent-secondary-bg: #F3F4F6;
+  --accent-highlight: #111827;
+  --accent-highlight-bg: #FEF3C7;
+  --text-on-primary: #FFFFFF;
+  --border-input: #4B5563;
+  --header-bg: rgba(253, 251, 212, 0.95);
+  --modal-backdrop: rgba(253, 251, 212, 0.8);
+  --focus-ring: rgba(17, 24, 39, 0.18);
+  --status-success-bg: #ECFDF5;
+  --status-success-text: #065F46;
+}
+
+/* Theme 3: Dark Pink & White */
+[data-theme="dark-pink"] {
+  --bg-main: #FFFFFF;
+  --bg-accent-soft: #FCE7F3;
+  --bg-card: #FFFFFF;
+  --primary: #9D174D;
+  --primary-hover: #BE185D;
+  --text-main: #1E293B;
+  --text-muted: #475569;
+  --border-color: #F9A8D4;
+  --toolbar-bg: #9D174D;
+
+  --accent-secondary: #BE185D;
+  --accent-secondary-bg: #FCE7F3;
+  --accent-highlight: #9D174D;
+  --accent-highlight-bg: #FDF2F8;
+  --text-on-primary: #FFFFFF;
+  --border-input: #F472B6;
+  --header-bg: rgba(255, 255, 255, 0.95);
+  --modal-backdrop: rgba(252, 231, 243, 0.8);
+  --focus-ring: rgba(157, 23, 77, 0.18);
+  --status-success-bg: #FCE7F3;
+  --status-success-text: #831843;
+}
+
+/* Theme 4: Blue & Mint */
+[data-theme="blue-mint"] {
+  --bg-main: #F0FDFA;
+  --bg-accent-soft: #CCFBF1;
+  --bg-card: #FFFFFF;
+  --primary: #1D4ED8;
+  --primary-hover: #1E40AF;
+  --text-main: #0F172A;
+  --text-muted: #334155;
+  --border-color: #5EEAD4;
+  --toolbar-bg: #1D4ED8;
+
+  --accent-secondary: #059669;
+  --accent-secondary-bg: #CCFBF1;
+  --accent-highlight: #10B981;
+  --accent-highlight-bg: #ECFDF5;
+  --text-on-primary: #FFFFFF;
+  --border-input: #2DD4BF;
+  --header-bg: rgba(240, 253, 250, 0.95);
+  --modal-backdrop: rgba(204, 251, 241, 0.8);
+  --focus-ring: rgba(29, 78, 216, 0.2);
+  --status-success-bg: #CCFBF1;
+  --status-success-text: #065F46;
+}
+
+/* Theme 5: Dark Green, Ivory & Yellow */
+[data-theme="forest-ivory-yellow"] {
+  --bg-main: #FFFFF0;
+  --bg-accent-soft: #FEF9C3;
+  --bg-card: #FFFFFF;
+  --primary: #14532D;
+  --primary-hover: #166534;
+  --text-main: #1A2E1A;
+  --text-muted: #3F523F;
+  --border-color: #C7D3B4;
+  --toolbar-bg: #14532D;
+
+  --accent-secondary: #15803D;
+  --accent-secondary-bg: #FEF9C3;
+  --accent-highlight: #A16207;
+  --accent-highlight-bg: #FEF9C3;
+  --text-on-primary: #FFFFFF;
+  --border-input: #EAB308;
+  --header-bg: rgba(255, 255, 240, 0.95);
+  --modal-backdrop: rgba(254, 249, 195, 0.8);
+  --focus-ring: rgba(20, 83, 45, 0.2);
+  --status-success-bg: #FEF9C3;
+  --status-success-text: #14532D;
 }
 
 /* ==========================================================================
@@ -251,7 +369,7 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 100;
-  background-color: rgba(220, 235, 255, 0.95);
+  background-color: var(--header-bg);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -787,7 +905,7 @@ a:hover {
 .form-control:focus {
   outline: none;
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.20);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .form-control[aria-invalid="true"] {
@@ -907,31 +1025,31 @@ body.is-admin-mode {
   padding-bottom: 5.5rem;
 }
 
-body.is-admin-mode [data-editable] {
+body.is-admin-mode [data-editable][contenteditable="true"] {
   cursor: text;
   transition: outline-color 0.15s ease, background-color 0.15s ease;
 }
 
-body.is-admin-mode [data-editable]:hover {
+body.is-admin-mode [data-editable][contenteditable="true"]:hover {
   outline: 2px dashed var(--border-subtle);
   outline-offset: 4px;
   border-radius: 6px;
 }
 
-body.is-admin-mode [data-editable]:focus {
+body.is-admin-mode [data-editable][contenteditable="true"]:focus {
   outline: 2px solid var(--accent-primary);
   outline-offset: 4px;
   border-radius: 6px;
-  background-color: rgba(224, 242, 254, 0.45);
+  background-color: var(--accent-secondary-bg);
 }
 
-body.is-admin-mode .contact-info-card [data-editable]:hover,
-body.is-admin-mode .contact-info-card [data-editable]:focus {
+body.is-admin-mode .contact-info-card [data-editable][contenteditable="true"]:hover,
+body.is-admin-mode .contact-info-card [data-editable][contenteditable="true"]:focus {
   outline-color: #FFFFFF;
   background-color: rgba(255, 255, 255, 0.14);
 }
 
-body.is-admin-mode .btn [data-editable]:focus {
+body.is-admin-mode .btn [data-editable][contenteditable="true"]:focus {
   background-color: rgba(255, 255, 255, 0.18);
 }
 
@@ -948,7 +1066,7 @@ body.is-admin-mode .btn [data-editable]:focus {
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
-  background-color: rgba(220, 235, 255, 0.78);
+  background-color: var(--modal-backdrop);
   backdrop-filter: blur(4px);
 }
 
@@ -1019,8 +1137,8 @@ body.is-admin-mode .btn [data-editable]:focus {
   left: 50%;
   transform: translateX(-50%);
   z-index: 220;
-  width: min(1040px, calc(100vw - 1.5rem));
-  background-color: var(--accent-primary);
+  width: min(1120px, calc(100vw - 1.5rem));
+  background-color: var(--toolbar-bg);
   color: var(--text-on-accent);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -1094,6 +1212,64 @@ body.is-admin-mode .btn [data-editable]:focus {
   background-color: #FEF2F2;
   color: var(--status-error-text);
   border-color: #FEF2F2;
+}
+
+.admin-theme-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background-color: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  padding: 0.25rem 0.55rem;
+}
+
+.admin-theme-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.admin-theme-select {
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-main);
+  background-color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  padding: 0.25rem 0.45rem;
+  cursor: pointer;
+}
+
+.admin-theme-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.theme-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.theme-swatch:hover {
+  transform: scale(1.15);
+}
+
+.theme-swatch.is-active {
+  box-shadow: 0 0 0 2px #FFFFFF;
+  transform: scale(1.15);
+}
+
+.admin-tb-btn[hidden],
+.admin-theme-control[hidden] {
+  display: none;
 }
 
 .admin-count-badge {

@@ -22,19 +22,35 @@ const firebaseConfig = {
 
 const COLLECTIONS = {
   enquiries: "template_enquiries",
-  registrations: "template_registrations"
+  registrations: "template_registrations",
+  settingsCollection: "template_settings",
+  settingsDocId: "site"
 };
 
 const ADMIN_CONFIG = {
   username: "admin",
   password: "template1234",
+  demoUsername: "demo",
+  demoPassword: "demo",
   contentStorageKey: "template_site_content_v1",
+  demoStorageKey: "template_demo_preview_v1",
   sessionKey: "template_admin_session_v1"
 };
+
+const VALID_THEMES = [
+  "blue",
+  "cream-black",
+  "dark-pink",
+  "blue-mint",
+  "forest-ivory-yellow"
+];
+const DEFAULT_THEME = "blue";
 
 const defaultSiteContent = {};
 let db = null;
 let currentBrandLogo = "";
+let currentTheme = DEFAULT_THEME;
+let currentRole = null; // null | "admin" | "demo"
 let isAdminMode = false;
 let toastTimer = null;
 
@@ -258,7 +274,7 @@ async function saveToFirestoreCollection({
     form.reset();
     fields.forEach((field) => field.el.setAttribute("aria-invalid", "false"));
 
-    if (isAdminMode) {
+    if (currentRole === "admin") {
       refreshInboxCounts();
     }
   } catch (error) {
@@ -389,7 +405,7 @@ function initProgramRegistration() {
   // Wire each program card button to pre-select that program and focus Name
   document.querySelectorAll(".program-select-btn").forEach((button) => {
     button.addEventListener("click", (event) => {
-      if (isAdminMode) {
+      if (isAdminMode && button.querySelector('[data-editable][contenteditable="true"]')) {
         event.preventDefault();
         return;
       }
@@ -471,7 +487,86 @@ function collectEditableContent() {
     }
   });
   data.brand_logo = currentBrandLogo;
+  data.site_theme = currentTheme;
   return data;
+}
+
+function collectDemoEditableContent() {
+  const data = {};
+  document.querySelectorAll("[data-editable]").forEach((el) => {
+    if (!isElementEditableForRole(el, "demo")) return;
+    const key = el.getAttribute("data-editable");
+    if (key) {
+      data[key] = el.textContent.trim();
+    }
+  });
+  data.site_theme = currentTheme;
+  return data;
+}
+
+function isElementEditableForRole(el, role) {
+  if (role === "admin") return true;
+  if (role === "demo") {
+    return Boolean(el.closest(".site-header, #home, #services, .programs-list-col"));
+  }
+  return false;
+}
+
+function applyTheme(themeId) {
+  const validTheme = VALID_THEMES.includes(themeId) ? themeId : DEFAULT_THEME;
+  currentTheme = validTheme;
+  document.documentElement.setAttribute("data-theme", validTheme);
+
+  const themeSelect = document.getElementById("admin-theme-select");
+  if (themeSelect && themeSelect.value !== validTheme) {
+    themeSelect.value = validTheme;
+  }
+
+  document.querySelectorAll(".theme-swatch").forEach((swatch) => {
+    swatch.classList.toggle("is-active", swatch.getAttribute("data-theme-option") === validTheme);
+  });
+}
+
+async function loadSavedThemeFromFirestore() {
+  const firestore = getFirestoreDb();
+  if (!firestore) return;
+
+  try {
+    const doc = await firestore
+      .collection(COLLECTIONS.settingsCollection)
+      .doc(COLLECTIONS.settingsDocId)
+      .get();
+    if (doc.exists) {
+      const data = doc.data() || {};
+      if (typeof data.theme === "string" && VALID_THEMES.includes(data.theme)) {
+        applyTheme(data.theme);
+      }
+    }
+  } catch (error) {
+    console.warn("Could not read theme from Firestore:", error);
+  }
+}
+
+async function saveThemeToFirestore(themeId) {
+  const firestore = getFirestoreDb();
+  if (!firestore) return false;
+
+  try {
+    await firestore
+      .collection(COLLECTIONS.settingsCollection)
+      .doc(COLLECTIONS.settingsDocId)
+      .set(
+        {
+          theme: themeId,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        },
+        { merge: true }
+      );
+    return true;
+  } catch (error) {
+    console.error("Failed to save theme to Firestore:", error);
+    return false;
+  }
 }
 
 /**
@@ -495,7 +590,7 @@ function applyBrandLogo(dataUrl) {
     }
   }
 
-  if (removeBtn) {
+  if (removeBtn && currentRole === "admin") {
     removeBtn.hidden = !validDataUrl;
   }
 }
@@ -511,17 +606,23 @@ function applySiteContent(contentMap) {
   if (Object.prototype.hasOwnProperty.call(contentMap, "brand_logo")) {
     applyBrandLogo(contentMap.brand_logo);
   }
+  if (typeof contentMap.site_theme === "string") {
+    applyTheme(contentMap.site_theme);
+  }
   syncProgramsToForm();
 }
 
 function loadSavedSiteContent() {
   try {
     const raw = localStorage.getItem(ADMIN_CONFIG.contentStorageKey);
-    if (!raw) return;
+    if (!raw) {
+      applyTheme(DEFAULT_THEME);
+      return;
+    }
     const parsed = JSON.parse(raw);
     applySiteContent(parsed);
   } catch (error) {
-    // Ignore malformed localStorage data and keep template defaults
+    applyTheme(DEFAULT_THEME);
   }
 }
 
@@ -575,7 +676,10 @@ function initAdminEditMode() {
   const loginError = document.getElementById("admin-login-error");
 
   const toolbar = document.getElementById("admin-toolbar");
+  const modeLabel = document.getElementById("admin-mode-label");
+  const themeSelect = document.getElementById("admin-theme-select");
   const saveBtn = document.getElementById("admin-save-btn");
+  const demoSaveBtn = document.getElementById("demo-save-btn");
   const messagesBtn = document.getElementById("admin-messages-btn");
   const messagesCountBadge = document.getElementById("admin-messages-count");
   const uploadLogoBtn = document.getElementById("admin-upload-logo-btn");
@@ -599,14 +703,45 @@ function initAdminEditMode() {
 
   if (!triggerBtn || !loginModal || !toolbar) return;
 
-  const setAdminActive = (active) => {
-    isAdminMode = active;
-    document.body.classList.toggle("is-admin-mode", active);
-    toolbar.hidden = !active;
-    triggerBtn.textContent = active ? "Admin (Active)" : "Admin";
+  const setEditSession = (role) => {
+    const normalizedRole = role === "admin" || role === "demo" ? role : null;
+    currentRole = normalizedRole;
+    isAdminMode = Boolean(normalizedRole);
+
+    document.body.classList.toggle("is-admin-mode", isAdminMode);
+    document.body.classList.toggle("is-demo-mode", normalizedRole === "demo");
+    toolbar.hidden = !isAdminMode;
+
+    if (modeLabel) {
+      modeLabel.textContent =
+        normalizedRole === "demo"
+          ? "Demo Mode — Try Editing (Changes reset on refresh or save locally)"
+          : "Admin Edit Mode Active";
+    }
+
+    if (normalizedRole === "admin") {
+      triggerBtn.textContent = "Admin (Active)";
+    } else if (normalizedRole === "demo") {
+      triggerBtn.textContent = "Demo (Active)";
+    } else {
+      triggerBtn.textContent = "Admin";
+    }
+
+    // Show/hide admin-only vs demo controls
+    toolbar.querySelectorAll('[data-admin-only="true"]').forEach((el) => {
+      if (el === removeLogoBtn) {
+        el.hidden = normalizedRole !== "admin" || !currentBrandLogo;
+      } else {
+        el.hidden = normalizedRole !== "admin";
+      }
+    });
+
+    if (demoSaveBtn) {
+      demoSaveBtn.hidden = normalizedRole !== "demo";
+    }
 
     document.querySelectorAll("[data-editable]").forEach((el) => {
-      if (active) {
+      if (isElementEditableForRole(el, normalizedRole)) {
         el.setAttribute("contenteditable", "true");
         el.setAttribute("spellcheck", "true");
       } else {
@@ -615,10 +750,11 @@ function initAdminEditMode() {
       }
     });
 
-    if (active) {
+    if (normalizedRole === "admin") {
       refreshInboxCounts();
-    } else if (messagesCountBadge) {
-      messagesCountBadge.textContent = "0";
+    } else {
+      if (inboxModal && !inboxModal.hidden) closeModal(inboxModal);
+      if (messagesCountBadge) messagesCountBadge.textContent = "0";
     }
   };
 
@@ -635,7 +771,11 @@ function initAdminEditMode() {
   document.addEventListener("click", (event) => {
     if (!isAdminMode) return;
     const editableEl = event.target.closest("[data-editable]");
-    if (editableEl && editableEl.closest("a, button")) {
+    if (
+      editableEl &&
+      editableEl.getAttribute("contenteditable") === "true" &&
+      editableEl.closest("a, button")
+    ) {
       event.preventDefault();
     }
   });
@@ -694,7 +834,7 @@ function initAdminEditMode() {
     if (event.target === loginModal) closeModal(loginModal);
   });
 
-  // Handle login submit
+  // Handle login submit (supports full admin + sandboxed demo user)
   loginForm.addEventListener("submit", (event) => {
     event.preventDefault();
     loginError.textContent = "";
@@ -703,10 +843,18 @@ function initAdminEditMode() {
     const enteredPass = passwordInput.value;
 
     if (enteredUser === ADMIN_CONFIG.username && enteredPass === ADMIN_CONFIG.password) {
-      sessionStorage.setItem(ADMIN_CONFIG.sessionKey, "authenticated");
+      sessionStorage.setItem(ADMIN_CONFIG.sessionKey, "admin");
       closeModal(loginModal);
-      setAdminActive(true);
+      setEditSession("admin");
       showAdminToast("Admin Edit Mode enabled. Click any text to edit.");
+    } else if (
+      enteredUser === ADMIN_CONFIG.demoUsername &&
+      enteredPass === ADMIN_CONFIG.demoPassword
+    ) {
+      sessionStorage.setItem(ADMIN_CONFIG.sessionKey, "demo");
+      closeModal(loginModal);
+      setEditSession("demo");
+      showAdminToast("Demo Mode active. Try editing Header, Hero, What We Do, or Upcoming Sessions.");
     } else {
       loginError.textContent = "Invalid username or password.";
       passwordInput.value = "";
@@ -714,17 +862,60 @@ function initAdminEditMode() {
     }
   });
 
-  // Save Changes -> localStorage
-  saveBtn.addEventListener("click", () => {
+  // Color Theme Switcher (live preview for both admin & demo)
+  if (themeSelect) {
+    themeSelect.addEventListener("change", () => {
+      applyTheme(themeSelect.value);
+    });
+  }
+
+  document.querySelectorAll(".theme-swatch").forEach((swatch) => {
+    swatch.addEventListener("click", () => {
+      const chosen = swatch.getAttribute("data-theme-option");
+      if (chosen) applyTheme(chosen);
+    });
+  });
+
+  // Save Changes (Admin) -> localStorage + Firestore template_settings/site
+  saveBtn.addEventListener("click", async () => {
+    if (currentRole !== "admin") return;
     syncProgramsToForm();
     const content = collectEditableContent();
+
+    let savedLocal = false;
     try {
       localStorage.setItem(ADMIN_CONFIG.contentStorageKey, JSON.stringify(content));
-      showAdminToast("Changes saved to this browser.");
+      savedLocal = true;
     } catch (error) {
+      console.error("Failed to save content locally:", error);
+    }
+
+    const savedRemote = await saveThemeToFirestore(currentTheme);
+
+    if (savedLocal && savedRemote) {
+      showAdminToast("Changes and theme saved locally and to Firestore.");
+    } else if (savedLocal) {
+      showAdminToast("Changes saved to this browser (Firestore theme sync unavailable).");
+    } else {
       showAdminToast("Could not save changes to browser storage.");
     }
   });
+
+  // Save Preview (Demo) -> localStorage demo key only (never touches live admin/Firestore)
+  if (demoSaveBtn) {
+    demoSaveBtn.addEventListener("click", () => {
+      if (currentRole !== "demo") return;
+      syncProgramsToForm();
+      const demoData = collectDemoEditableContent();
+      try {
+        localStorage.setItem(ADMIN_CONFIG.demoStorageKey, JSON.stringify(demoData));
+        sessionStorage.setItem(ADMIN_CONFIG.demoStorageKey, JSON.stringify(demoData));
+        showAdminToast("Demo preview saved locally in this browser.");
+      } catch (error) {
+        showAdminToast("Could not save demo preview.");
+      }
+    });
+  }
 
   // Upload & Remove Logo (NOTE: Large image files can hit localStorage size
   // limits (~5MB total), so compact PNG/JPG/SVG logos work best.)
@@ -1045,6 +1236,7 @@ function initAdminEditMode() {
 
   if (messagesBtn && inboxModal) {
     messagesBtn.addEventListener("click", () => {
+      if (currentRole !== "admin") return;
       openModal(inboxModal, inboxCloseBtn);
       loadInboxMessages();
     });
@@ -1123,29 +1315,63 @@ function initAdminEditMode() {
     reader.readAsText(file);
   });
 
-  // Reset to Default
-  resetBtn.addEventListener("click", () => {
+  // Reset to Default (Admin only)
+  resetBtn.addEventListener("click", async () => {
+    if (currentRole !== "admin") return;
     const confirmed = window.confirm(
-      "Reset all edited text and logo back to the default template?"
+      "Reset all edited text, logo, and theme back to the default template?"
     );
     if (!confirmed) return;
 
     localStorage.removeItem(ADMIN_CONFIG.contentStorageKey);
     applyBrandLogo("");
+    applyTheme(DEFAULT_THEME);
     applySiteContent(defaultSiteContent);
-    showAdminToast("Reset to default template content.");
+    await saveThemeToFirestore(DEFAULT_THEME);
+    showAdminToast("Reset to default template content and Royal Blue theme.");
   });
 
-  // Logout
+  // Logout (handles both Admin and Demo safely)
   logoutBtn.addEventListener("click", () => {
+    const previousRole = currentRole;
     sessionStorage.removeItem(ADMIN_CONFIG.sessionKey);
-    if (inboxModal && !inboxModal.hidden) closeModal(inboxModal);
-    setAdminActive(false);
-    showAdminToast("Logged out of Admin Edit Mode.");
+
+    if (previousRole === "demo") {
+      sessionStorage.removeItem(ADMIN_CONFIG.demoStorageKey);
+      localStorage.removeItem(ADMIN_CONFIG.demoStorageKey);
+      applyBrandLogo("");
+      applyTheme(DEFAULT_THEME);
+      applySiteContent(defaultSiteContent);
+      loadSavedSiteContent();
+      loadSavedThemeFromFirestore();
+    }
+
+    setEditSession(null);
+    showAdminToast(
+      previousRole === "demo"
+        ? "Exited Demo Mode. Restored live site content."
+        : "Logged out of Admin Edit Mode."
+    );
   });
 
   // Restore session if already logged in during this browser session
-  if (sessionStorage.getItem(ADMIN_CONFIG.sessionKey) === "authenticated") {
-    setAdminActive(true);
+  const storedSession = sessionStorage.getItem(ADMIN_CONFIG.sessionKey);
+  if (storedSession === "admin" || storedSession === "authenticated") {
+    setEditSession("admin");
+    loadSavedThemeFromFirestore();
+  } else if (storedSession === "demo") {
+    try {
+      const demoRaw =
+        sessionStorage.getItem(ADMIN_CONFIG.demoStorageKey) ||
+        localStorage.getItem(ADMIN_CONFIG.demoStorageKey);
+      if (demoRaw) {
+        applySiteContent(JSON.parse(demoRaw));
+      }
+    } catch (error) {
+      // Ignore malformed demo preview
+    }
+    setEditSession("demo");
+  } else {
+    loadSavedThemeFromFirestore();
   }
 }

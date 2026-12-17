@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="blue">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -565,7 +565,7 @@
         >&times;</button>
       </div>
       <p class="admin-modal-desc">
-        Sign in to edit page text inline, manage form settings, or export/import site content JSON.
+        Sign in with your admin account for full editing &amp; inbox access, or use <strong>demo</strong> / <strong>demo</strong> to try editing safely.
       </p>
       <form id="admin-login-form" class="contact-form" novalidate>
         <div class="form-group">
@@ -661,21 +661,39 @@
   <!-- =========================================================
        ADMIN FLOATING TOOLBAR (VISIBLE ONLY WHEN LOGGED IN)
        ========================================================= -->
-  <aside class="admin-toolbar" id="admin-toolbar" aria-label="Admin Edit Mode Toolbar" hidden>
+  <aside class="admin-toolbar" id="admin-toolbar" aria-label="Edit Mode Toolbar" hidden>
     <div class="admin-toolbar-inner">
-      <span class="admin-status-pill">Admin Edit Mode Active</span>
+      <span class="admin-status-pill" id="admin-mode-label">Admin Edit Mode Active</span>
       <div class="admin-toolbar-actions">
-        <button type="button" class="admin-tb-btn admin-tb-btn-strong" id="admin-save-btn">Save Changes</button>
-        <button type="button" class="admin-tb-btn" id="admin-messages-btn">
+        <div class="admin-theme-control" id="admin-theme-control">
+          <label for="admin-theme-select" class="admin-theme-label">Theme</label>
+          <select id="admin-theme-select" class="admin-theme-select" aria-label="Color Theme">
+            <option value="blue">Royal Blue</option>
+            <option value="cream-black">Cream &amp; Black</option>
+            <option value="dark-pink">Dark Pink &amp; White</option>
+            <option value="blue-mint">Blue &amp; Mint</option>
+            <option value="forest-ivory-yellow">Forest, Ivory &amp; Yellow</option>
+          </select>
+          <span class="admin-theme-swatches" role="group" aria-label="Theme color presets">
+            <button type="button" class="theme-swatch is-active" data-theme-option="blue" title="Royal Blue" aria-label="Royal Blue theme" style="background-color: #1D4ED8;"></button>
+            <button type="button" class="theme-swatch" data-theme-option="cream-black" title="Cream &amp; Black" aria-label="Cream and Black theme" style="background: linear-gradient(135deg, #FDFBD4 50%, #111827 50%);"></button>
+            <button type="button" class="theme-swatch" data-theme-option="dark-pink" title="Dark Pink &amp; White" aria-label="Dark Pink and White theme" style="background: linear-gradient(135deg, #FFFFFF 50%, #9D174D 50%);"></button>
+            <button type="button" class="theme-swatch" data-theme-option="blue-mint" title="Blue &amp; Mint" aria-label="Blue and Mint theme" style="background: linear-gradient(135deg, #1D4ED8 50%, #10B981 50%);"></button>
+            <button type="button" class="theme-swatch" data-theme-option="forest-ivory-yellow" title="Forest, Ivory &amp; Yellow" aria-label="Forest, Ivory and Yellow theme" style="background: linear-gradient(135deg, #14532D 50%, #EAB308 50%);"></button>
+          </span>
+        </div>
+        <button type="button" class="admin-tb-btn admin-tb-btn-strong" id="admin-save-btn" data-admin-only="true">Save Changes</button>
+        <button type="button" class="admin-tb-btn admin-tb-btn-strong" id="demo-save-btn" hidden>Save Preview</button>
+        <button type="button" class="admin-tb-btn" id="admin-messages-btn" data-admin-only="true">
           View Messages <span class="admin-count-badge" id="admin-messages-count">0</span>
         </button>
-        <button type="button" class="admin-tb-btn" id="admin-upload-logo-btn">Upload Logo</button>
+        <button type="button" class="admin-tb-btn" id="admin-upload-logo-btn" data-admin-only="true">Upload Logo</button>
         <input type="file" id="admin-logo-file" accept="image/*" hidden />
-        <button type="button" class="admin-tb-btn admin-tb-btn-warn" id="admin-remove-logo-btn" hidden>Remove Logo</button>
-        <button type="button" class="admin-tb-btn" id="admin-export-btn">Export JSON</button>
-        <button type="button" class="admin-tb-btn" id="admin-import-btn">Import JSON</button>
+        <button type="button" class="admin-tb-btn admin-tb-btn-warn" id="admin-remove-logo-btn" data-admin-only="true" hidden>Remove Logo</button>
+        <button type="button" class="admin-tb-btn" id="admin-export-btn" data-admin-only="true">Export JSON</button>
+        <button type="button" class="admin-tb-btn" id="admin-import-btn" data-admin-only="true">Import JSON</button>
         <input type="file" id="admin-import-file" accept=".json,application/json" hidden />
-        <button type="button" class="admin-tb-btn admin-tb-btn-warn" id="admin-reset-btn">Reset to Default</button>
+        <button type="button" class="admin-tb-btn admin-tb-btn-warn" id="admin-reset-btn" data-admin-only="true">Reset to Default</button>
         <button type="button" class="admin-tb-btn" id="admin-logout-btn">Logout</button>
       </div>
     </div>
