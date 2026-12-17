@@ -45,11 +45,18 @@ const VALID_THEMES = [
   "forest-ivory-yellow"
 ];
 const DEFAULT_THEME = "blue";
+const DEFAULT_WHATSAPP_MESSAGE =
+  "Hi, I saw your website and would like to enquire about your services.";
 
 const defaultSiteContent = {};
 let db = null;
 let currentBrandLogo = "";
 let currentTheme = DEFAULT_THEME;
+let currentWhatsApp = {
+  whatsappNumber: "",
+  whatsappMessage: DEFAULT_WHATSAPP_MESSAGE,
+  whatsappEnabled: true
+};
 let currentRole = null; // null | "admin" | "demo"
 let isAdminMode = false;
 let toastTimer = null;
@@ -488,6 +495,9 @@ function collectEditableContent() {
   });
   data.brand_logo = currentBrandLogo;
   data.site_theme = currentTheme;
+  data.whatsappNumber = currentWhatsApp.whatsappNumber;
+  data.whatsappMessage = currentWhatsApp.whatsappMessage;
+  data.whatsappEnabled = currentWhatsApp.whatsappEnabled;
   return data;
 }
 
@@ -527,6 +537,42 @@ function applyTheme(themeId) {
   });
 }
 
+function sanitizeWhatsAppNumber(raw) {
+  return String(raw || "").replace(/[^\d]/g, "");
+}
+
+function applyWhatsAppSettings(settings) {
+  if (settings && typeof settings === "object") {
+    if (typeof settings.whatsappNumber === "string") {
+      currentWhatsApp.whatsappNumber = settings.whatsappNumber.trim();
+    }
+    if (typeof settings.whatsappMessage === "string") {
+      currentWhatsApp.whatsappMessage =
+        settings.whatsappMessage.trim() || DEFAULT_WHATSAPP_MESSAGE;
+    }
+    if (typeof settings.whatsappEnabled === "boolean") {
+      currentWhatsApp.whatsappEnabled = settings.whatsappEnabled;
+    }
+  }
+
+  const floatBtn = document.getElementById("whatsapp-float-btn");
+  if (!floatBtn) return;
+
+  const cleanNumber = sanitizeWhatsAppNumber(currentWhatsApp.whatsappNumber);
+  if (!currentWhatsApp.whatsappEnabled || !cleanNumber) {
+    floatBtn.setAttribute("href", "#");
+    floatBtn.hidden = true;
+    return;
+  }
+
+  const message = currentWhatsApp.whatsappMessage || DEFAULT_WHATSAPP_MESSAGE;
+  floatBtn.setAttribute(
+    "href",
+    `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`
+  );
+  floatBtn.hidden = false;
+}
+
 async function loadSiteSettingsFromFirestore() {
   const firestore = getFirestoreDb();
   if (!firestore) return;
@@ -545,6 +591,20 @@ async function loadSiteSettingsFromFirestore() {
     if (typeof data.theme === "string" && VALID_THEMES.includes(data.theme)) {
       applyTheme(data.theme);
     }
+    applyWhatsAppSettings({
+      whatsappNumber:
+        typeof data.whatsappNumber === "string"
+          ? data.whatsappNumber
+          : currentWhatsApp.whatsappNumber,
+      whatsappMessage:
+        typeof data.whatsappMessage === "string"
+          ? data.whatsappMessage
+          : currentWhatsApp.whatsappMessage,
+      whatsappEnabled:
+        typeof data.whatsappEnabled === "boolean"
+          ? data.whatsappEnabled
+          : currentWhatsApp.whatsappEnabled
+    });
   } catch (error) {
     console.error(
       `Failed to load ${COLLECTIONS.settingsCollection}/${COLLECTIONS.settingsDocId} from Firestore:`,
@@ -570,6 +630,9 @@ async function saveSiteSettingsToFirestore(themeId, contentMap) {
         {
           theme: themeId,
           content: contentMap,
+          whatsappNumber: currentWhatsApp.whatsappNumber,
+          whatsappMessage: currentWhatsApp.whatsappMessage,
+          whatsappEnabled: currentWhatsApp.whatsappEnabled,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         },
         { merge: true }
@@ -625,6 +688,17 @@ function applySiteContent(contentMap) {
   }
   if (typeof contentMap.site_theme === "string") {
     applyTheme(contentMap.site_theme);
+  }
+  if (
+    Object.prototype.hasOwnProperty.call(contentMap, "whatsappNumber") ||
+    Object.prototype.hasOwnProperty.call(contentMap, "whatsappMessage") ||
+    Object.prototype.hasOwnProperty.call(contentMap, "whatsappEnabled")
+  ) {
+    applyWhatsAppSettings({
+      whatsappNumber: contentMap.whatsappNumber,
+      whatsappMessage: contentMap.whatsappMessage,
+      whatsappEnabled: contentMap.whatsappEnabled
+    });
   }
   syncProgramsToForm();
 }
@@ -702,6 +776,13 @@ function initAdminEditMode() {
   const uploadLogoBtn = document.getElementById("admin-upload-logo-btn");
   const logoFileInput = document.getElementById("admin-logo-file");
   const removeLogoBtn = document.getElementById("admin-remove-logo-btn");
+  const whatsappBtn = document.getElementById("admin-whatsapp-btn");
+  const whatsappModal = document.getElementById("admin-whatsapp-modal");
+  const whatsappCloseBtn = document.getElementById("admin-whatsapp-close");
+  const whatsappForm = document.getElementById("admin-whatsapp-form");
+  const waNumberInput = document.getElementById("admin-wa-number");
+  const waMessageInput = document.getElementById("admin-wa-message");
+  const waEnabledCheckbox = document.getElementById("admin-wa-enabled");
   const exportBtn = document.getElementById("admin-export-btn");
   const importBtn = document.getElementById("admin-import-btn");
   const importFileInput = document.getElementById("admin-import-file");
@@ -771,6 +852,7 @@ function initAdminEditMode() {
       refreshInboxCounts();
     } else {
       if (inboxModal && !inboxModal.hidden) closeModal(inboxModal);
+      if (whatsappModal && !whatsappModal.hidden) closeModal(whatsappModal);
       if (messagesCountBadge) messagesCountBadge.textContent = "0";
     }
   };
@@ -813,6 +895,7 @@ function initAdminEditMode() {
     if (event.key === "Escape") {
       if (!loginModal.hidden) closeModal(loginModal);
       if (inboxModal && !inboxModal.hidden) closeModal(inboxModal);
+      if (whatsappModal && !whatsappModal.hidden) closeModal(whatsappModal);
       return;
     }
 
@@ -997,6 +1080,54 @@ function initAdminEditMode() {
         // Ignore storage errors if quota was not used
       }
       showAdminToast("Custom logo removed.");
+    });
+  }
+
+  // WhatsApp Floating Button settings modal (Admin only)
+  if (whatsappBtn && whatsappModal && whatsappForm) {
+    whatsappBtn.addEventListener("click", () => {
+      if (currentRole !== "admin") return;
+      if (waNumberInput) waNumberInput.value = currentWhatsApp.whatsappNumber;
+      if (waMessageInput) {
+        waMessageInput.value =
+          currentWhatsApp.whatsappMessage || DEFAULT_WHATSAPP_MESSAGE;
+      }
+      if (waEnabledCheckbox) {
+        waEnabledCheckbox.checked = Boolean(currentWhatsApp.whatsappEnabled);
+      }
+      openModal(whatsappModal, waNumberInput);
+    });
+
+    if (whatsappCloseBtn) {
+      whatsappCloseBtn.addEventListener("click", () => closeModal(whatsappModal));
+    }
+    whatsappModal.addEventListener("click", (event) => {
+      if (event.target === whatsappModal) closeModal(whatsappModal);
+    });
+
+    whatsappForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (currentRole !== "admin") return;
+
+      applyWhatsAppSettings({
+        whatsappNumber: waNumberInput ? waNumberInput.value.trim() : "",
+        whatsappMessage: waMessageInput
+          ? waMessageInput.value.trim() || DEFAULT_WHATSAPP_MESSAGE
+          : DEFAULT_WHATSAPP_MESSAGE,
+        whatsappEnabled: waEnabledCheckbox ? waEnabledCheckbox.checked : true
+      });
+
+      try {
+        localStorage.setItem(
+          ADMIN_CONFIG.contentStorageKey,
+          JSON.stringify(collectEditableContent())
+        );
+      } catch (error) {
+        console.error("Failed to save WhatsApp settings locally:", error);
+      }
+
+      closeModal(whatsappModal);
+      showAdminToast("WhatsApp preview updated. Click Save Changes to sync to Firestore.");
     });
   }
 
@@ -1352,6 +1483,11 @@ function initAdminEditMode() {
     localStorage.removeItem(ADMIN_CONFIG.contentStorageKey);
     applyBrandLogo("");
     applyTheme(DEFAULT_THEME);
+    applyWhatsAppSettings({
+      whatsappNumber: "",
+      whatsappMessage: DEFAULT_WHATSAPP_MESSAGE,
+      whatsappEnabled: true
+    });
     applySiteContent(defaultSiteContent);
     const remoteResult = await saveSiteSettingsToFirestore(
       DEFAULT_THEME,
