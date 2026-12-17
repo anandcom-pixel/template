@@ -527,7 +527,7 @@ function applyTheme(themeId) {
   });
 }
 
-async function loadSavedThemeFromFirestore() {
+async function loadSiteSettingsFromFirestore() {
   const firestore = getFirestoreDb();
   if (!firestore) return;
 
@@ -536,20 +536,31 @@ async function loadSavedThemeFromFirestore() {
       .collection(COLLECTIONS.settingsCollection)
       .doc(COLLECTIONS.settingsDocId)
       .get();
-    if (doc.exists) {
-      const data = doc.data() || {};
-      if (typeof data.theme === "string" && VALID_THEMES.includes(data.theme)) {
-        applyTheme(data.theme);
-      }
+    if (!doc.exists) return;
+
+    const data = doc.data() || {};
+    if (data.content && typeof data.content === "object") {
+      applySiteContent(data.content);
+    }
+    if (typeof data.theme === "string" && VALID_THEMES.includes(data.theme)) {
+      applyTheme(data.theme);
     }
   } catch (error) {
-    console.warn("Could not read theme from Firestore:", error);
+    console.error(
+      `Failed to load ${COLLECTIONS.settingsCollection}/${COLLECTIONS.settingsDocId} from Firestore:`,
+      error
+    );
   }
 }
 
-async function saveThemeToFirestore(themeId) {
+async function saveSiteSettingsToFirestore(themeId, contentMap) {
   const firestore = getFirestoreDb();
-  if (!firestore) return false;
+  if (!firestore) {
+    return {
+      ok: false,
+      errorMessage: "Firebase Firestore is not initialized."
+    };
+  }
 
   try {
     await firestore
@@ -558,14 +569,20 @@ async function saveThemeToFirestore(themeId) {
       .set(
         {
           theme: themeId,
+          content: contentMap,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         },
         { merge: true }
       );
-    return true;
+    return { ok: true, errorMessage: "" };
   } catch (error) {
-    console.error("Failed to save theme to Firestore:", error);
-    return false;
+    console.error(
+      `Failed to save ${COLLECTIONS.settingsCollection}/${COLLECTIONS.settingsDocId} to Firestore:`,
+      error
+    );
+    const code = error && error.code ? `[${error.code}] ` : "";
+    const msg = (error && error.message) || String(error);
+    return { ok: false, errorMessage: `${code}${msg}` };
   }
 }
 
@@ -890,14 +907,23 @@ function initAdminEditMode() {
       console.error("Failed to save content locally:", error);
     }
 
-    const savedRemote = await saveThemeToFirestore(currentTheme);
+    const originalText = saveBtn.textContent;
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving...";
 
-    if (savedLocal && savedRemote) {
-      showAdminToast("Changes and theme saved locally and to Firestore.");
-    } else if (savedLocal) {
-      showAdminToast("Changes saved to this browser (Firestore theme sync unavailable).");
-    } else {
-      showAdminToast("Could not save changes to browser storage.");
+    try {
+      const remoteResult = await saveSiteSettingsToFirestore(currentTheme, content);
+
+      if (remoteResult.ok) {
+        showAdminToast("Saved & synced to Firestore!");
+      } else if (savedLocal) {
+        showAdminToast(`Saved locally. Firestore error: ${remoteResult.errorMessage}`);
+      } else {
+        showAdminToast(`Save failed: ${remoteResult.errorMessage}`);
+      }
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = originalText;
     }
   });
 
@@ -1327,8 +1353,15 @@ function initAdminEditMode() {
     applyBrandLogo("");
     applyTheme(DEFAULT_THEME);
     applySiteContent(defaultSiteContent);
-    await saveThemeToFirestore(DEFAULT_THEME);
-    showAdminToast("Reset to default template content and Royal Blue theme.");
+    const remoteResult = await saveSiteSettingsToFirestore(
+      DEFAULT_THEME,
+      collectEditableContent()
+    );
+    if (remoteResult.ok) {
+      showAdminToast("Reset to default template & synced to Firestore!");
+    } else {
+      showAdminToast(`Reset locally. Firestore error: ${remoteResult.errorMessage}`);
+    }
   });
 
   // Logout (handles both Admin and Demo safely)
@@ -1343,7 +1376,7 @@ function initAdminEditMode() {
       applyTheme(DEFAULT_THEME);
       applySiteContent(defaultSiteContent);
       loadSavedSiteContent();
-      loadSavedThemeFromFirestore();
+      loadSiteSettingsFromFirestore();
     }
 
     setEditSession(null);
@@ -1358,7 +1391,7 @@ function initAdminEditMode() {
   const storedSession = sessionStorage.getItem(ADMIN_CONFIG.sessionKey);
   if (storedSession === "admin" || storedSession === "authenticated") {
     setEditSession("admin");
-    loadSavedThemeFromFirestore();
+    loadSiteSettingsFromFirestore();
   } else if (storedSession === "demo") {
     try {
       const demoRaw =
@@ -1372,6 +1405,6 @@ function initAdminEditMode() {
     }
     setEditSession("demo");
   } else {
-    loadSavedThemeFromFirestore();
+    loadSiteSettingsFromFirestore();
   }
 }
