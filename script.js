@@ -43,11 +43,16 @@ function initFirebase() {
     console.error("Firebase SDK failed to load.");
     return null;
   }
-  if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    db = firebase.firestore();
+    return db;
+  } catch (error) {
+    console.error("Failed to initialize Firebase Firestore:", error);
+    return null;
   }
-  db = firebase.firestore();
-  return db;
 }
 
 function getFirestoreDb() {
@@ -890,15 +895,33 @@ function initAdminEditMode() {
   async function fetchSortedDocs(firestore, collectionName) {
     const snap = await firestore.collection(collectionName).get();
     return snap.docs.slice().sort((a, b) => {
-      const aTime = getTimestampMillis((a.data() || {}).createdAt);
-      const bTime = getTimestampMillis((b.data() || {}).createdAt);
+      const aData = a.data() || {};
+      const bData = b.data() || {};
+      const aTime = aData.createdAt?.toMillis?.() || getTimestampMillis(aData.createdAt) || 0;
+      const bTime = bData.createdAt?.toMillis?.() || getTimestampMillis(bData.createdAt) || 0;
       return bTime - aTime;
     });
   }
 
+  function formatReadError(error) {
+    if (!error) return "Unknown Firestore error.";
+    const code = error.code ? `[${error.code}] ` : "";
+    const msg = error.message || String(error);
+    return `${code}${msg}`;
+  }
+
   async function loadInboxMessages() {
+    if (!inboxPanelEnquiries || !inboxPanelRegistrations) return;
+
     const firestore = getFirestoreDb();
-    if (!firestore || !inboxPanelEnquiries || !inboxPanelRegistrations) return;
+    if (!firestore) {
+      const initErr =
+        "Firebase Firestore is not initialized. Verify that Firebase CDN scripts loaded.";
+      console.error(initErr);
+      renderInboxState(inboxPanelEnquiries, initErr, true);
+      renderInboxState(inboxPanelRegistrations, initErr, true);
+      return;
+    }
 
     if (inboxRefreshBtn) {
       inboxRefreshBtn.disabled = true;
@@ -928,6 +951,7 @@ function initAdminEditMode() {
           inboxPanelEnquiries.textContent = "";
           docs.forEach((doc) => {
             const data = doc.data() || {};
+            const topic = data.subject || data.track || "";
             inboxPanelEnquiries.appendChild(
               createInboxCard({
                 docId: doc.id,
@@ -935,7 +959,7 @@ function initAdminEditMode() {
                 title: data.name,
                 email: data.email,
                 dateText: formatFirestoreDate(data.createdAt),
-                pills: [data.subject ? `Subject: ${data.subject}` : ""],
+                pills: [topic ? `Subject: ${topic}` : ""],
                 bodyText: data.message,
                 onDeleted: loadInboxMessages
               })
@@ -944,12 +968,9 @@ function initAdminEditMode() {
         }
       } else {
         console.error(`Failed to load ${COLLECTIONS.enquiries}:`, enqRes.reason);
-        const reason =
-          (enqRes.reason && enqRes.reason.message) ||
-          "Check Firestore rules and network connection.";
         renderInboxState(
           inboxPanelEnquiries,
-          `Error loading enquiries from "${COLLECTIONS.enquiries}": ${reason}`,
+          `Error loading enquiries from "${COLLECTIONS.enquiries}": ${formatReadError(enqRes.reason)}`,
           true
         );
       }
@@ -977,7 +998,7 @@ function initAdminEditMode() {
                   data.preference ? `Preference: ${data.preference}` : "",
                   data.phone ? `Phone: ${data.phone}` : ""
                 ],
-                bodyText: data.notes,
+                bodyText: data.notes || data.note || "",
                 onDeleted: loadInboxMessages
               })
             );
@@ -985,12 +1006,9 @@ function initAdminEditMode() {
         }
       } else {
         console.error(`Failed to load ${COLLECTIONS.registrations}:`, regRes.reason);
-        const reason =
-          (regRes.reason && regRes.reason.message) ||
-          "Check Firestore rules and network connection.";
         renderInboxState(
           inboxPanelRegistrations,
-          `Error loading registrations from "${COLLECTIONS.registrations}": ${reason}`,
+          `Error loading registrations from "${COLLECTIONS.registrations}": ${formatReadError(regRes.reason)}`,
           true
         );
       }
@@ -998,6 +1016,11 @@ function initAdminEditMode() {
       if (messagesCountBadge) {
         messagesCountBadge.textContent = String(enquiriesCount + regsCount);
       }
+    } catch (error) {
+      console.error("Unexpected error loading Firestore inbox:", error);
+      const errText = `Unexpected error loading inbox: ${formatReadError(error)}`;
+      renderInboxState(inboxPanelEnquiries, errText, true);
+      renderInboxState(inboxPanelRegistrations, errText, true);
     } finally {
       if (inboxRefreshBtn) {
         inboxRefreshBtn.disabled = false;

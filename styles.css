@@ -968,6 +968,7 @@ body.is-admin-mode .btn [data-editable]:focus {
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 0.6rem;
+  flex-shrink: 0;
 }
 
 .admin-modal-title {
@@ -1127,6 +1128,7 @@ body.is-admin-mode .btn [data-editable]:focus {
   margin-top: 0.5rem;
   padding-bottom: 0.85rem;
   border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .admin-inbox-refresh {
@@ -1178,6 +1180,8 @@ body.is-admin-mode .btn [data-editable]:focus {
 }
 
 .admin-inbox-body {
+  flex: 1 1 auto;
+  min-height: 160px;
   overflow-y: auto;
   margin-top: 1rem;
   padding-right: 0.25rem;
